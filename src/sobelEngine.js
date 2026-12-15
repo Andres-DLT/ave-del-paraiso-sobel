@@ -696,6 +696,131 @@ export function getSampledReferenceCanvas() {
   return sharedSampleCanvas;
 }
 
+function isStaticWarp(breezePhase, bloomFactor, pointerWind) {
+  return breezePhase === null && Math.abs(bloomFactor - 1.0) < 0.001 && !pointerWind;
+}
+
+/**
+ * Deformación de brisa para la franja horizontal que empieza en la fila `yRow` de la rejilla
+ * (cols x rows). Devuelve la posición x, el ancho y el desplazamiento vertical de la franja en
+ * unidades de celda. La usan tanto el muestreo ASCII como la foto en alta resolución de la
+ * cortina, para que ambas se deformen exactamente igual.
+ */
+function computeBreezeSliceWarp(yRow, cols, rows, phase, bloom, pointerWind) {
+  const normY = yRow / rows; // 0 arriba (puntas de la cresta), 1 abajo (tallo)
+  const crestWeight = Math.pow(1 - normY, 1.3);
+
+  // Movimiento orgánico multi-armónico: oscilación principal + aleteo de pétalos superiores
+  const primarySway = Math.sin(phase * 1.15 + normY * 3.2) * (cols * 0.042) * crestWeight;
+  const flutter = Math.cos(phase * 2.4 - yRow * 0.28) * (cols * 0.015) * Math.pow(1 - normY, 1.8);
+  let dx = primarySway + flutter;
+
+  // Efecto de respiración y apertura de la corona (bloomFactor)
+  const crownSpanScale = 1.0 - (1.0 - bloom) * 0.58 * crestWeight;
+  const sliceW = cols * crownSpanScale;
+  const bloomOffsetX = (cols - sliceW) * 0.46;
+
+  // Interacción física con el cursor / dedo sobre los pétalos
+  if (pointerWind && pointerWind.active) {
+    const distY = Math.abs(normY - pointerWind.normY);
+    if (distY < 0.35) {
+      const influence = Math.pow(1 - distY / 0.35, 2);
+      dx += pointerWind.forceX * cols * 0.075 * influence;
+    }
+  }
+
+  const dy = Math.sin(phase * 0.9 + normY * 2.5) * 1.35 * crestWeight + (1.0 - bloom) * rows * 0.14 * crestWeight;
+  return { normY, x: bloomOffsetX + dx, w: sliceW, dy };
+}
+
+// Copia de la foto fuente ya reducida al tamaño de pantalla: así cada franja de la brisa
+// copia pocos píxeles en vez de reescalar la foto completa en cada cuadro.
+const prescaledSource = { canvas: null, src: null, key: '' };
+
+function getPrescaledSource(sourceCanvas, width, height, sourceKey) {
+  if (sourceKey === null || sourceKey === undefined || typeof document === 'undefined') return sourceCanvas;
+  if (width >= sourceCanvas.width && height >= sourceCanvas.height) return sourceCanvas;
+  const key = `${sourceKey}:${sourceCanvas.width}x${sourceCanvas.height}:${width}x${height}`;
+  if (prescaledSource.src === sourceCanvas && prescaledSource.key === key) return prescaledSource.canvas;
+
+  if (!prescaledSource.canvas) prescaledSource.canvas = document.createElement('canvas');
+  const cache = prescaledSource.canvas;
+  cache.width = width;
+  cache.height = height;
+  const cacheCtx = cache.getContext('2d');
+  cacheCtx.imageSmoothingEnabled = true;
+  cacheCtx.imageSmoothingQuality = 'high';
+  cacheCtx.drawImage(sourceCanvas, 0, 0, width, height);
+  prescaledSource.src = sourceCanvas;
+  prescaledSource.key = key;
+  return cache;
+}
+
+/**
+ * Dibuja la foto fuente en alta resolución dentro del rectángulo destino, con la misma
+ * deformación de brisa, floración y viento que el muestreo de la rejilla ASCII (cols x rows).
+ * Sirve para la cortina Foto HD <-> ASCII: la foto queda nítida y alineada con los trazos.
+ * El llamador debe recortar (clip) al rectángulo destino si no quiere que la brisa lo desborde.
+ * `sourceKey` identifica el contenido de la fuente (p. ej. su versión) para reutilizar la copia
+ * reducida; si es null se dibuja directamente desde la fuente.
+ */
+export function drawWarpedSourceHD(ctx, sourceCanvas, destX, destY, destW, destH, options = {}) {
+  const { cols, rows, breezePhase = null, bloomFactor = 1.0, pointerWind = null, sourceKey = null } = options;
+  if (!sourceCanvas || !cols || !rows || destW <= 0 || destH <= 0) return;
+
+  const transform = ctx.getTransform();
+  const deviceW = Math.max(1, Math.round(destW * (Math.abs(transform.a) || 1)));
+  const deviceH = Math.max(1, Math.round(destH * (Math.abs(transform.d) || 1)));
+  const source = getPrescaledSource(sourceCanvas, deviceW, deviceH, sourceKey);
+
+  const prevSmoothing = ctx.imageSmoothingEnabled;
+  const prevQuality = ctx.imageSmoothingQuality;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = source === sourceCanvas ? 'high' : 'low';
+
+  // Fondo negro como en el muestreo: los huecos que deja la brisa no muestran otro tono
+  const prevFill = ctx.fillStyle;
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(destX, destY, destW, destH);
+  ctx.fillStyle = prevFill;
+
+  if (isStaticWarp(breezePhase, bloomFactor, pointerWind)) {
+    ctx.drawImage(source, destX, destY, destW, destH);
+  } else {
+    const srcW = source.width;
+    const srcH = source.height;
+    const phase = breezePhase || 0;
+    const bloom = Math.max(0.25, Math.min(1.12, bloomFactor));
+    const scaleX = destW / cols;
+    const scaleY = destH / rows;
+    // Unas 3 franjas por fila ASCII (o una cada ~3 px): la brisa es suave y no se notan escalones
+    const slices = Math.max(rows, Math.min(rows * 3, srcH, Math.round(destH / 3)));
+    const rowsPerSlice = rows / slices;
+    const sh = Math.max(1, srcH / slices);
+    const sliceH = rowsPerSlice * scaleY + 1; // +1 px de solape para que no aparezcan costuras
+
+    for (let k = 0; k < slices; k++) {
+      const yRow = k * rowsPerSlice;
+      const warp = computeBreezeSliceWarp(yRow, cols, rows, phase, bloom, pointerWind);
+      const sy = Math.max(0, Math.min(srcH - 1, warp.normY * srcH));
+      ctx.drawImage(
+        source,
+        0,
+        sy,
+        srcW,
+        sh,
+        destX + warp.x * scaleX,
+        destY + (yRow + warp.dy) * scaleY,
+        warp.w * scaleX,
+        sliceH
+      );
+    }
+  }
+
+  ctx.imageSmoothingEnabled = prevSmoothing;
+  ctx.imageSmoothingQuality = prevQuality;
+}
+
 /**
  * Ejecuta el pipeline cv2.Sobel sobre el canvas fuente con deformación cinética multi-onda,
  * apertura de floración (bloomFactor) y respuesta física al viento del cursor.
@@ -723,7 +848,7 @@ export function computeSobelAsciiGrid(sourceCanvas, options = {}) {
   if (sharedSampleCanvas.width !== cols) sharedSampleCanvas.width = cols;
   if (sharedSampleCanvas.height !== rows) sharedSampleCanvas.height = rows;
 
-  const isStatic = breezePhase === null && Math.abs(bloomFactor - 1.0) < 0.001 && !pointerWind;
+  const isStatic = isStaticWarp(breezePhase, bloomFactor, pointerWind);
   const preprocKey = isStatic
     ? `${sourceVersion}:${srcW}x${srcH}:${cols}x${rows}:${saturationBoost}:${contrastBoost}`
     : '';
@@ -740,33 +865,10 @@ export function computeSobelAsciiGrid(sourceCanvas, options = {}) {
       const bloom = Math.max(0.25, Math.min(1.12, bloomFactor));
 
       for (let y = 0; y < slices; y++) {
-        const normY = y / slices; // 0 arriba (puntas de la cresta), 1 abajo (tallo)
-        const crestWeight = Math.pow(1 - normY, 1.3);
-
-        // Movimiento orgánico multi-armónico: oscilación principal + aleteo de pétalos superiores
-        const primarySway = Math.sin(phase * 1.15 + normY * 3.2) * (cols * 0.042) * crestWeight;
-        const flutter = Math.cos(phase * 2.4 - y * 0.28) * (cols * 0.015) * Math.pow(1 - normY, 1.8);
-        let dx = primarySway + flutter;
-
-        // Efecto de respiración y apertura de la corona (bloomFactor)
-        const crownSpanScale = 1.0 - (1.0 - bloom) * 0.58 * crestWeight;
-        const sliceW = cols * crownSpanScale;
-        const bloomOffsetX = (cols - sliceW) * 0.46;
-
-        // Interacción física con el cursor / dedo sobre los pétalos
-        if (pointerWind && pointerWind.active) {
-          const distY = Math.abs(normY - pointerWind.normY);
-          if (distY < 0.35) {
-            const influence = Math.pow(1 - distY / 0.35, 2);
-            dx += pointerWind.forceX * cols * 0.075 * influence;
-          }
-        }
-
-        const sy = Math.max(0, Math.min(srcH - 1, normY * srcH));
+        const warp = computeBreezeSliceWarp(y, cols, rows, phase, bloom, pointerWind);
+        const sy = Math.max(0, Math.min(srcH - 1, warp.normY * srcH));
         const sh = Math.max(1, srcH / slices);
-        const dy = Math.sin(phase * 0.9 + normY * 2.5) * 1.35 * crestWeight + (1.0 - bloom) * rows * 0.14 * crestWeight;
-
-        sharedSampleCtx.drawImage(sourceCanvas, 0, sy, srcW, sh, bloomOffsetX + dx, y + dy, sliceW, 1.25);
+        sharedSampleCtx.drawImage(sourceCanvas, 0, sy, srcW, sh, warp.x, y + warp.dy, warp.w, 1.25);
       }
     } else {
       sharedSampleCtx.drawImage(sourceCanvas, 0, 0, cols, rows);
