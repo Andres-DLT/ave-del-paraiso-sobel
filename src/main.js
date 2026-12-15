@@ -324,7 +324,7 @@ function buildShellHTML() {
             </div>
 
             <div class="story-transport" id="story-transport">
-              <button type="button" class="icon-btn" id="btn-story-prev" aria-label="Paso anterior" title="Paso anterior">Ant.</button>
+              <button type="button" class="icon-btn" id="btn-story-prev" aria-label="Ant.: paso anterior" title="Paso anterior">Ant.</button>
               <div class="story-steps-pills" role="tablist" aria-label="Pasos de cómo funciona cv2.Sobel">
                 ${STORY_ACTS.map(
                   s => `
@@ -342,7 +342,7 @@ function buildShellHTML() {
                 `
                 ).join('')}
               </div>
-              <button type="button" class="icon-btn" id="btn-story-next" aria-label="Paso siguiente" title="Paso siguiente">Sig.</button>
+              <button type="button" class="icon-btn" id="btn-story-next" aria-label="Sig.: paso siguiente" title="Paso siguiente">Sig.</button>
               <button
                 type="button"
                 class="icon-btn icon-btn-accent"
@@ -353,7 +353,7 @@ function buildShellHTML() {
               >Pausa</button>
             </div>
 
-            <button type="button" class="icon-btn" id="btn-trigger-shockwave" aria-label="Lanzar onda de choque vectorial" title="Lanzar onda de choque vectorial">Onda</button>
+            <button type="button" class="icon-btn" id="btn-trigger-shockwave" aria-label="Onda: lanzar onda de choque vectorial" title="Lanzar onda de choque vectorial">Onda</button>
           </div>
 
           <!-- ONE-LINE STORY CAPTION -->
@@ -374,17 +374,17 @@ function buildShellHTML() {
               <span class="terminal-title" id="terminal-dim-label">python3 ave_del_paraiso_sobel.py — 88×53</span>
             </div>
 
-            <div class="view-mode-tabs" role="tablist">
-              <button type="button" class="mode-tab active" data-view-mode="combined" id="tab-mode-combined">
+            <div class="view-mode-tabs" role="group" aria-label="Modo de visualización">
+              <button type="button" class="mode-tab active" data-view-mode="combined" id="tab-mode-combined" aria-pressed="true">
                 Sobel + Color
               </button>
-              <button type="button" class="mode-tab" data-view-mode="edges" id="tab-mode-edges">
+              <button type="button" class="mode-tab" data-view-mode="edges" id="tab-mode-edges" aria-pressed="false">
                 Trazos (/ | \\ -)
               </button>
-              <button type="button" class="mode-tab" data-view-mode="vectors" id="tab-mode-vectors">
+              <button type="button" class="mode-tab" data-view-mode="vectors" id="tab-mode-vectors" aria-pressed="false">
                 Flechas ∇I (→ ↗ ↑)
               </button>
-              <button type="button" class="mode-tab" data-view-mode="magnitude" id="tab-mode-magnitude">
+              <button type="button" class="mode-tab" data-view-mode="magnitude" id="tab-mode-magnitude" aria-pressed="false">
                 Magnitud |G|
               </button>
               <button type="button" class="mode-tab" id="btn-toggle-selectable">
@@ -1708,7 +1708,9 @@ function triggerRadialShockwave(colOverride = null, rowOverride = null) {
 function setViewMode(mode) {
   state.viewMode = mode;
   document.querySelectorAll('[data-view-mode]').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-view-mode') === mode);
+    const active = btn.getAttribute('data-view-mode') === mode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
   });
   recomputeAndRender(state.motionPlaying ? state.phase : null, state.bloomFactor);
 }

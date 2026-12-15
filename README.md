@@ -89,3 +89,7 @@ npm run dev
 - [`tests/parity.test.mjs`](tests/parity.test.mjs) — Suite de pruebas automatizadas (`node --test`) que valida la paridad bit a bit entre JS y Python OpenCV.
 
 
+
+## Licencia
+
+MIT © 2026 Andres De La Torre F. Consulta [LICENSE](LICENSE).

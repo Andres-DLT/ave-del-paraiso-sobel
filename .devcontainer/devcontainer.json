@@ -1,13 +1,15 @@
 {
-  "name": "Remote VM Lab (Mobile Ready)",
+  "name": "Ave del paraíso Sobel",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
-  "forwardPorts": [5173],
+  "forwardPorts": [
+    5173
+  ],
   "portsAttributes": {
     "5173": {
-      "label": "Remote VM Lab Dashboard (Mobile Preview)",
+      "label": "Ave del paraíso Sobel (vista previa)",
       "onAutoForward": "openPreview"
     }
   },
@@ -16,8 +18,6 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        "GitHub.copilot",
-        "GitHub.copilot-chat",
         "esbenp.prettier-vscode"
       ],
       "settings": {
