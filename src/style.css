@@ -274,6 +274,25 @@ body {
   gap: 5px;
 }
 
+@media (min-width: 1081px) {
+  .window-dots {
+    flex: 1 1 0;
+    min-width: 120px;
+  }
+
+  .terminal-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .view-mode-tabs {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+}
+
 .mode-tab {
   appearance: none;
   background: var(--surface-1);
@@ -403,6 +422,28 @@ body {
 
 .hud-pill strong {
   color: var(--text-primary);
+}
+
+/* Escritorio: HUD en una sola fila para dar más alto a la flor. Lo que no cabe se desvanece a la
+   derecha (al pasar el cursor, la Lupa Rayos X ya muestra el detalle completo de la celda). */
+@media (min-width: 1081px) {
+  .sobel-hud-bar {
+    flex-wrap: nowrap;
+  }
+
+  .sobel-hud-bar > .hud-metrics {
+    flex: none;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .sobel-hud-bar > #hud-metrics-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
 }
 
 .hud-swatch {
@@ -985,6 +1026,7 @@ input[type='range']::-webkit-slider-thumb:hover {
 
 /* Unified Stage Control Bar (Choreography + 5-Step Story + Transport) */
 .stage-control-bar {
+  container: stagebar / inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1038,7 +1080,7 @@ input[type='range']::-webkit-slider-thumb:hover {
 .story-transport {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
 }
 
@@ -1070,7 +1112,7 @@ input[type='range']::-webkit-slider-thumb:hover {
 
 .story-steps-pills {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
 }
@@ -1089,7 +1131,24 @@ input[type='range']::-webkit-slider-thumb:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
   transition: all 0.15s ease;
+}
+
+/* Si no caben los 5 nombres en una fila, solo el paso activo muestra su nombre
+   (el resto conserva el número y el nombre en el tooltip). */
+@container stagebar (max-width: 1240px) {
+  .story-step-pill:not(.active) .pill-text {
+    display: none;
+  }
+}
+
+/* En los móviles más estrechos ni siquiera cabe el nombre del paso activo: queda su número
+   resaltado y el título completo en la leyenda que hay justo debajo. */
+@container stagebar (max-width: 340px) {
+  .story-step-pill.active .pill-text {
+    display: none;
+  }
 }
 
 .story-step-pill .pill-num {
@@ -1646,12 +1705,32 @@ input[type='range']::-webkit-slider-thumb:hover {
 
   .story-steps-pills {
     flex-wrap: nowrap;
+    flex: 0 1 auto;
+    min-width: 0;
     gap: 3px;
   }
 
   .story-step-pill {
     padding: 2px 6px;
     font-size: 0.67rem;
+    flex: none;
+  }
+
+  /* En pantallas estrechas el nombre del paso activo se recorta con "…" en vez de empujar
+     Sig. y Pausa fuera de la pantalla (el título completo sigue en la leyenda de abajo). */
+  .story-step-pill.active {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .story-step-pill .pill-num {
+    flex: none;
+  }
+
+  .story-step-pill .pill-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .icon-btn {

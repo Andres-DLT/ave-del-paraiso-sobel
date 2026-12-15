@@ -62,6 +62,7 @@ export function renderVerticalCompositeFrame(
     phase = 0,
     curtainRatio = null,
     refCanvas = null,
+    drawReference = null,
     activeCodeLine = 11
   } = options;
 
@@ -130,7 +131,10 @@ export function renderVerticalCompositeFrame(
     ctx.beginPath();
     ctx.rect(flowerLeft, flowerTop, photoSplitX - flowerLeft, flowerAreaH);
     ctx.clip();
-    ctx.drawImage(refCanvas, flowerLeft, flowerTop, flowerAreaW, flowerAreaH);
+    // Foto en alta resolución con la misma brisa que el ASCII; si no hay, la muestreada
+    if (!drawReference?.(ctx, flowerLeft, flowerTop, flowerAreaW, flowerAreaH)) {
+      ctx.drawImage(refCanvas, flowerLeft, flowerTop, flowerAreaW, flowerAreaH);
+    }
     ctx.fillStyle = 'rgba(4, 6, 11, 0.18)';
     ctx.fillRect(flowerLeft, flowerTop, photoSplitX - flowerLeft, flowerAreaH);
     ctx.restore();
@@ -329,7 +333,7 @@ function computeStoryFrameState(normT, computeFrameAtPhase) {
     activeCodeLine = 11;
   }
 
-  const { gridData, refCanvas } = computeFrameAtPhase(phase, bloomFactor);
+  const { gridData, refCanvas, drawReference = null } = computeFrameAtPhase(phase, bloomFactor);
   return {
     gridData,
     refCanvas,
@@ -339,6 +343,7 @@ function computeStoryFrameState(normT, computeFrameAtPhase) {
       phase,
       curtainRatio,
       refCanvas,
+      drawReference,
       activeCodeLine
     }
   };

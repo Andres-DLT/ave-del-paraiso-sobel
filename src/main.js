@@ -4,6 +4,7 @@ import {
   CHAR_RAMPS,
   KERNEL_PRESETS,
   computeSobelAsciiGrid,
+  drawWarpedSourceHD,
   extractCroppedImageCanvas,
   getSampledReferenceCanvas,
   gridToAnsiText,
@@ -138,7 +139,8 @@ const state = {
   // Cached source canvas & computed grid
   sourceCanvas: null,
   sourceVersion: 0,
-  gridData: null
+  gridData: null,
+  gridWarp: null
 };
 
 let animFrameId = null;
@@ -931,8 +933,33 @@ function isMobileViewport() {
   return window.matchMedia?.('(max-width: 720px)').matches;
 }
 
-// Altura disponible para el lienzo ASCII: en escritorio reservamos espacio para cabecera,
-// barra de escena, HUD y el código en modo foco; en móvil adaptamos según si hay cajón abierto.
+// Medidas del escritorio que no cambian cuadro a cuadro: se recalculan al redimensionar o al
+// cargar las fuentes, nunca al pasar el cursor (el HUD cambia de texto y no debe mover el lienzo).
+let desktopCanvasLayout = null;
+
+function invalidateCanvasLayout() {
+  desktopCanvasLayout = null;
+}
+
+function measureDesktopCanvasLayout() {
+  const wrapper = document.getElementById('ascii-viewport-wrapper');
+  if (!wrapper) return null;
+  const hud = document.getElementById('sobel-hud-bar');
+  const wrapperStyle = getComputedStyle(wrapper);
+  const wrapperChrome =
+    parseFloat(wrapperStyle.paddingTop) +
+    parseFloat(wrapperStyle.paddingBottom) +
+    parseFloat(wrapperStyle.borderTopWidth) +
+    parseFloat(wrapperStyle.borderBottomWidth);
+  return {
+    top: wrapper.getBoundingClientRect().top + window.scrollY,
+    reserve: wrapperChrome + (hud && hud.offsetHeight > 0 ? hud.offsetHeight : 0) + 12
+  };
+}
+
+// Altura disponible para el lienzo ASCII: en escritorio la flor ocupa toda la pantalla desde
+// su posición hasta dejar visible la barra de datos (HUD); el código queda justo debajo.
+// En móvil adaptamos según si hay cajón abierto.
 function computeAvailableCanvasHeight() {
   const vh = window.innerHeight || 900;
   if (state.verticalFraming) return Math.max(420, vh - 120);
@@ -946,7 +973,9 @@ function computeAvailableCanvasHeight() {
     return Math.max(190, vh - effectiveTop - 165);
   }
   if (isCompactLayout()) return Math.max(240, vh * 0.5);
-  return Math.max(320, vh - 400);
+  if (!desktopCanvasLayout) desktopCanvasLayout = measureDesktopCanvasLayout();
+  if (!desktopCanvasLayout) return Math.max(320, vh - 400);
+  return Math.max(320, vh - desktopCanvasLayout.top - desktopCanvasLayout.reserve);
 }
 
 function drawAsciiGridToCanvas() {
@@ -997,11 +1026,24 @@ function drawAsciiGridToCanvas() {
   const curtainRatio = computeEffectiveCurtainRatio();
   const splitX = curtainRatio > 0.01 ? padX + innerW * curtainRatio : -1;
 
+  // Foto de referencia a resolución completa (con la misma brisa que el ASCII); si no hay fuente, la muestreada
+  const drawReferencePhoto = () => {
+    const hdOk = drawReferencePhotoHD(
+      ctx, padX, padY, innerW, innerH, state.gridData, state.sourceCanvas, state.gridWarp, state.sourceVersion
+    );
+    if (!hdOk) {
+      ctx.drawImage(refCanvas, padX, padY, innerW, innerH);
+    }
+  };
+
   // En los pasos 2 y 3 mostramos una silueta tenue de la foto real de fondo para que se entienda dónde cae cada borde
   if (refCanvas && state.choreography === 'story' && (state.storyAct === 2 || state.storyAct === 3)) {
     ctx.save();
-    ctx.globalAlpha = 0.22;
-    ctx.drawImage(refCanvas, padX, padY, innerW, innerH);
+    ctx.beginPath();
+    ctx.rect(padX, padY, innerW, innerH);
+    ctx.clip();
+    ctx.globalAlpha = 0.26;
+    drawReferencePhoto();
     ctx.restore();
   }
 
@@ -1011,7 +1053,7 @@ function drawAsciiGridToCanvas() {
     ctx.beginPath();
     ctx.rect(padX, padY, splitX - padX, innerH);
     ctx.clip();
-    ctx.drawImage(refCanvas, padX, padY, innerW, innerH);
+    drawReferencePhoto();
 
     // Superponer vectores direccionales tenues en la franja cercana a la cortina para conectar Foto -> Sobel
     const vectorBandLeft = Math.max(padX, splitX - baseCharW * 7);
@@ -1462,6 +1504,23 @@ function updateHoverHud(cellInfo) {
   `;
 }
 
+// Parámetros de deformación (brisa, floración, viento) con los que se muestrea la fuente.
+// La foto HD de la cortina se dibuja con los mismos para quedar alineada con el ASCII.
+function buildWarpOptions(breezePhaseOverride, bloomFactorOverride) {
+  const isProcedural = state.sourceType === 'procedural';
+  return {
+    breezePhase: isProcedural ? null : breezePhaseOverride,
+    bloomFactor: isProcedural ? 1.0 : bloomFactorOverride,
+    pointerWind: state.pointerWind.active ? { ...state.pointerWind } : null
+  };
+}
+
+function drawReferencePhotoHD(ctx, x, y, w, h, gridData, sourceCanvas, warp, sourceKey = null) {
+  if (!gridData || !sourceCanvas || !warp) return false;
+  drawWarpedSourceHD(ctx, sourceCanvas, x, y, w, h, { cols: gridData.cols, rows: gridData.rows, ...warp, sourceKey });
+  return true;
+}
+
 function computeFrameForPhase(breezePhaseOverride = null, bloomFactorOverride = 1.0) {
   if (!state.sourceCanvas) return null;
 
@@ -1473,7 +1532,8 @@ function computeFrameForPhase(breezePhaseOverride = null, bloomFactorOverride = 
     canvasToSample = extractCroppedImageCanvas(proceduralRawCanvas, proceduralCroppedCanvas);
   }
 
-  return computeSobelAsciiGrid(canvasToSample, {
+  const warp = buildWarpOptions(breezePhaseOverride, bloomFactorOverride);
+  const gridData = computeSobelAsciiGrid(canvasToSample, {
     cols: state.cols,
     edgeThreshold: state.edgeThreshold,
     kernelKey: state.kernelKey,
@@ -1481,11 +1541,10 @@ function computeFrameForPhase(breezePhaseOverride = null, bloomFactorOverride = 
     contrastBoost: state.contrastBoost,
     rampKey: state.rampKey,
     viewMode: state.viewMode,
-    breezePhase: state.sourceType !== 'procedural' ? breezePhaseOverride : null,
-    bloomFactor: state.sourceType !== 'procedural' ? bloomFactorOverride : 1.0,
-    pointerWind: state.pointerWind.active ? state.pointerWind : null,
+    ...warp,
     sourceVersion: state.sourceVersion
   });
+  return { gridData, warp, sampledCanvas: canvasToSample };
 }
 
 function recomputeAndRender(breezePhaseOverride = null, bloomFactorOverride = 1.0) {
@@ -1500,7 +1559,9 @@ function recomputeAndRender(breezePhaseOverride = null, bloomFactorOverride = 1.
     renderPipPreview();
   }
 
-  state.gridData = computeFrameForPhase(breezePhaseOverride, bloomFactorOverride);
+  const frame = computeFrameForPhase(breezePhaseOverride, bloomFactorOverride);
+  state.gridData = frame?.gridData || null;
+  state.gridWarp = frame?.warp || null;
 
   updateStatsAndHud();
   if (state.hoveredCell && state.gridData) {
@@ -1870,6 +1931,7 @@ async function handleRunPyodide() {
     );
 
     state.gridData = pyGrid;
+    state.gridWarp = { breezePhase: null, bloomFactor: 1.0, pointerWind: null };
     state.lastPyodideMs = pyGrid.elapsedMs;
     updateStatsAndHud();
 
@@ -1911,9 +1973,12 @@ async function handleExportMedia(kind) {
     showToast(`Generando ${label} con historia en 5 pasos... 0%`, 0);
     await exporterFn(
       (phase, bloom) => {
-        const gridData = computeFrameForPhase(phase, bloom);
+        const frame = computeFrameForPhase(phase, bloom);
+        const gridData = frame?.gridData || null;
         const refCanvas = getSampledReferenceCanvas() || state.sourceCanvas;
-        return { gridData, refCanvas };
+        const drawReference = (ctx, x, y, w, h) =>
+          drawReferencePhotoHD(ctx, x, y, w, h, gridData, frame?.sampledCanvas, frame?.warp);
+        return { gridData, refCanvas, drawReference };
       },
       pct => {
         if (btn) btn.textContent = `${label} ${pct}%`;
@@ -1983,11 +2048,22 @@ function maybeShowCoachMark() {
 }
 
 function bindEvents() {
-  window.addEventListener('resize', () => {
+  const relayoutCanvas = () => {
+    invalidateCanvasLayout();
     if (state.renderTarget === 'canvas' && !state.motionPlaying) {
       drawAsciiGridToCanvas();
     }
-  });
+  };
+  window.addEventListener('resize', relayoutCanvas);
+  // Las fuentes web y la leyenda de cada paso cambian la altura de lo que hay sobre el lienzo
+  document.fonts?.ready?.then(relayoutCanvas);
+  if (typeof ResizeObserver !== 'undefined') {
+    const aboveCanvas = new ResizeObserver(relayoutCanvas);
+    ['.studio-header', '#stage-control-bar', '#story-explainer-banner', '.stage-topbar'].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) aboveCanvas.observe(el);
+    });
+  }
 
   window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', e => {
     reducedMotion = e.matches;
