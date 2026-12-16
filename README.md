@@ -64,6 +64,12 @@ La aplicación web reproduce con paridad matemática exacta el pipeline de `cv2.
   - **Atajos de Teclado**: `Espacio` reproduce o pausa, `←` / `→` cambian de paso, `F` pantalla completa, `N` brillo neón y `Esc` sale de pantalla completa.
   - **Gestos Separados (Cortina `↔` vs. Onda Vectorial `Onda`)**: Arrastrar el asa central `↔` (con pulso de bienvenida y cursor `ew-resize`) desliza la cortina Foto HD ↔ Arte ASCII sin disparar ondas accidentales; hacer clic o tocar cualquier pétalo lanza una **Onda de Choque Vectorial**.
   - **Lupa Rayos X Dinámica (`Lupa Rayos X cv2.Sobel`)**: Sigue suavemente al cursor cambiando de lado cerca de los bordes para no tapar nunca la flor, y en pantallas táctiles/móviles se acopla debajo del lienzo (en el teléfono ocupa el lugar del subtítulo mientras tocas la flor).
+- **Cámara en Vivo (Tú en Arte ASCII)**:
+  - **Botón de Cámara** en la barra flotante (o `Cámara en vivo` en el panel `Fuente Botánica`): cada cuadro de tu cámara pasa por `cv2.Sobel` en tiempo real y se abre la `Cortina` para comparar tu imagen real ↔ arte ASCII.
+  - **Privada**: todo se procesa en tu navegador; ningún cuadro se graba ni se envía. Solo se pide la cámara, nunca el micrófono.
+  - **Insignia `EN VIVO`** sobre la flor para apagarla (`×`) o, en teléfonos con varias cámaras, cambiar entre frontal y trasera. La cámara frontal se ve en espejo, como en una videollamada.
+  - Se pausa sola al ocultar la pestaña (la luz de la cámara se apaga) y la exportación `WebM` / `GIF` graba cuadros en vivo.
+  - Si el navegador no da permiso o no hay cámara, un aviso lo explica y la foto original vuelve sola.
 - **Panel Inferior Plegable (`ave_del_paraiso_sobel.py` en Vivo + Modo Foco 3 Líneas)**:
   - **Vista Compacta sin Scroll**: En pantallas de laptop se activa por defecto el modo foco (mostrando las 3 líneas alrededor de la línea activa) con botón `▾ Ver 12 líneas` / `▴ Solo línea activa` para que la flor y el código se vean siempre al mismo tiempo.
   - **Traductor Línea por Línea (`Nota:`)** y **Python Real en el Navegador (`Ejecutar Python Real`)** mediante Pyodide (`opencv-python` + `numpy` en WebAssembly).
@@ -89,9 +95,11 @@ npm run dev
 - [`src/sobelEngine.js`](src/sobelEngine.js) — Motor de convolución Gaussiana + `cv2.Sobel` 3×3, 5×5 real y Scharr con `BORDER_REFLECT_101`, buffers reutilizables y paridad exacta con OpenCV.
 - [`src/exporter.js`](src/exporter.js) — Grabador y codificador de video WebM (`MediaRecorder`) y GIF animado (`gifenc`) en formato vertical 9:16.
 - [`src/pyodideRunner.js`](src/pyodideRunner.js) — Ejecutor opcional de Python real en el navegador (Pyodide + `opencv-python` + `numpy` en WebAssembly).
+- [`src/camera.js`](src/camera.js) — Cámara en vivo: abre el flujo con `getUserMedia`, recorta cada cuadro al centro (entre 3:4 y 4:3), lo pone en espejo con la cámara frontal y traduce los errores de permiso a mensajes claros.
 - [`src/main.js`](src/main.js) — Interfaz del estudio interactivo con código Python sincronizado abajo, inspector de celdas y vista vertical 9:16.
 - [`tests/parity.test.mjs`](tests/parity.test.mjs) — Suite de pruebas automatizadas (`node --test`) que valida la paridad bit a bit entre JS y Python OpenCV.
 - [`tests/warp.test.mjs`](tests/warp.test.mjs) — Pruebas del dibujo de la foto HD de la cortina con la misma brisa que el arte ASCII.
+- [`tests/camera.test.mjs`](tests/camera.test.mjs) — Pruebas del recorte de la cámara, los mensajes de error y los controles de la cámara en vivo.
 
 
 
