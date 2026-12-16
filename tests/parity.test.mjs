@@ -119,7 +119,7 @@ for (const rampKey of Object.keys(CHAR_RAMPS)) {
   });
 }
 
-test('UX/UI: cabecera limpia con menú Exportar, barra unificada de escena, código plegable, lupa dinámica, pestañas móviles, sin emojis ni restos de vm-lab', () => {
+test('UX/UI: cabecera limpia con menú Exportar, barra flotante, reproductor con línea de tiempo, pantalla completa, brillo neón, código plegable, lupa dinámica, pestañas móviles, sin emojis ni restos de vm-lab', () => {
   const mainJs = readFileSync(new URL('../src/main.js', import.meta.url), 'utf-8');
   const styleCss = readFileSync(new URL('../src/style.css', import.meta.url), 'utf-8');
   const exporterJs = readFileSync(new URL('../src/exporter.js', import.meta.url), 'utf-8');
@@ -131,12 +131,28 @@ test('UX/UI: cabecera limpia con menú Exportar, barra unificada de escena, cód
   assert.doesNotMatch(mainJs, /id="btn-play-story"/);
   assert.doesNotMatch(mainJs, /id="choreo-grid"/);
 
-  // 2. Barra única de escena con modos, transporte Ant./Pausa/Sig. y leyenda compacta
+  // 2. Barra flotante de modos y vistas que se atenúa en reposo, subtítulo del paso y reproductor
+  //    con línea de tiempo de 5 capítulos que se puede arrastrar (y manejar con el teclado)
   assert.match(mainJs, /id="stage-control-bar"/);
+  assert.match(mainJs, /function markStageActive/);
+  assert.match(styleCss, /\.is-idle-ui \.stage-control-bar/);
+  assert.match(mainJs, /class="story-caption"/);
+  assert.match(mainJs, /id="story-player"/);
   assert.match(mainJs, /id="btn-story-prev"/);
   assert.match(mainJs, /id="btn-story-next"/);
   assert.match(mainJs, /id="btn-story-autoplay"/);
-  assert.match(mainJs, /class="story-caption"/);
+  assert.match(mainJs, /id="story-timeline"[^>]*role="slider"/s);
+  assert.match(mainJs, /function bindTimelineScrubbing/);
+  assert.match(mainJs, /function seekTimeline/);
+
+  // 2b. Modo inmersivo (tecla F) y brillo neón (tecla N) solo sobre los caracteres, no sobre la foto
+  assert.match(mainJs, /id="btn-toggle-immersive"/);
+  assert.match(mainJs, /function setImmersive/);
+  assert.match(styleCss, /body\.is-immersive \.sobel-split-stage/);
+  assert.match(mainJs, /id="btn-toggle-neon"/);
+  assert.match(mainJs, /function updateGlowLayer/);
+  assert.match(mainJs, /clearRect\(0, 0, Math\.ceil\(splitX/);
+  assert.match(styleCss, /\.ascii-glow/);
 
   // 3. Código en vivo plegable (modo foco de 3 líneas vs 12 líneas)
   assert.match(mainJs, /id="btn-toggle-code-focus"/);

@@ -12,9 +12,34 @@ import {
   renderProceduralStrelitziaToCanvas
 } from './sobelEngine.js';
 
+// Iconos SVG en línea (heredan el color del botón con currentColor)
+const svgIcon = (body, { fill = true } = {}) =>
+  `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" ${
+    fill ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+  }>${body}</svg>`;
+
+const ICONS = {
+  play: svgIcon('<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>'),
+  pause: svgIcon('<rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>'),
+  prev: svgIcon('<rect x="5" y="5.5" width="2.6" height="13" rx="1"/><path d="M18.5 6.4v11.2a.9.9 0 0 1-1.4.75L9.6 13.1a1.3 1.3 0 0 1 0-2.2l7.5-5.25a.9.9 0 0 1 1.4.75z"/>'),
+  next: svgIcon('<rect x="16.4" y="5.5" width="2.6" height="13" rx="1"/><path d="M5.5 6.4v11.2a.9.9 0 0 0 1.4.75l7.5-5.25a1.3 1.3 0 0 0 0-2.2L6.9 5.65a.9.9 0 0 0-1.4.75z"/>'),
+  wave: svgIcon(
+    '<circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+    { fill: false }
+  ),
+  neon: svgIcon(
+    '<path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6"/><circle cx="12" cy="12" r="3.6"/>',
+    { fill: false }
+  ),
+  text: svgIcon('<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', { fill: false }),
+  expand: svgIcon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', { fill: false }),
+  collapse: svgIcon('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', { fill: false })
+};
+
 const STORY_ACTS = [
   {
     act: 1,
+    chapter: 'Foto real',
     shortLabel: '1. Foto Real',
     badge: 'PASO 1 DE 5 • LA FLOR REAL',
     title: 'Empezamos con la fotografía real del Ave del Paraíso (Strelitzia reginae)',
@@ -24,6 +49,7 @@ const STORY_ACTS = [
   },
   {
     act: 2,
+    chapter: 'Escáner Gx',
     shortLabel: '2. Escáner Gx (|)',
     badge: 'PASO 2 DE 5 • DERIVADA HORIZONTAL Gx',
     title: 'cv2.Sobel(dx=1, dy=0) detecta cambios de luz de izquierda a derecha → traza "|"',
@@ -33,6 +59,7 @@ const STORY_ACTS = [
   },
   {
     act: 3,
+    chapter: 'Escáner Gy',
     shortLabel: '3. Escáner Gy (-)',
     badge: 'PASO 3 DE 5 • DERIVADA VERTICAL Gy',
     title: 'cv2.Sobel(dx=0, dy=1) detecta cambios de luz de arriba a abajo → traza "-"',
@@ -42,6 +69,7 @@ const STORY_ACTS = [
   },
   {
     act: 4,
+    chapter: 'Brújula',
     shortLabel: '4. Brújula (/ | \\ -)',
     badge: 'PASO 4 DE 5 • BRÚJULA DE ÁNGULOS arctan2(Gy, Gx)',
     title: 'Combinamos Gx y Gy para obtener el ángulo exacto θ° de cada pétalo (→ ↗ ↑ ↖)',
@@ -51,6 +79,7 @@ const STORY_ACTS = [
   },
   {
     act: 5,
+    chapter: 'Floración',
     shortLabel: '5. Floración Viva',
     badge: 'PASO 5 DE 5 • ARTE ASCII VIVO + CORTINA RAYOS X',
     title: 'Relleno de luz + color botánico 24-bit + floración cinética y polen vivo',
@@ -123,6 +152,8 @@ const state = {
 
   // UX state
   mobileTab: 'escena', // 'escena' | 'ajustes' | 'codigo'
+  immersive: false, // pantalla completa solo con la flor
+  neonGlow: true, // resplandor neón sobre los caracteres
   lastPointer: null, // { clientX, clientY, isTouch }
   curtainHintSeen: false,
 
@@ -155,7 +186,9 @@ let proceduralCroppedCanvas = null;
 const ACT_DURATIONS_MS = [2900, 2900, 2900, 3200, 6500];
 const CURTAIN_HANDLE_RADIUS = 16;
 const CURTAIN_GRAB_TOLERANCE_PX = 22; // zona de agarre alrededor de la línea de la cortina
-const ONBOARDING_STORAGE_KEY = 'ave-sobel-onboarding-v1';
+const ONBOARDING_STORAGE_KEY = 'ave-sobel-onboarding-v2';
+const NEON_STORAGE_KEY = 'ave-sobel-neon-v1';
+const STAGE_IDLE_MS = 2600;
 const CURTAIN_HINT_STORAGE_KEY = 'ave-sobel-curtain-hint-v1';
 
 function safeStorageGet(key) {
@@ -308,103 +341,79 @@ function buildShellHTML() {
       <main class="studio-workspace" id="studio-workspace" data-mobile-tab="escena">
         <!-- LEFT / MAIN: Split Stage (Story Explainer + Top ASCII Flower + Bottom Live Python Code) -->
         <section class="sobel-split-stage" id="sobel-split-stage" aria-label="Terminal de Arte ASCII y Código en Vivo">
-          <!-- UNIFIED STAGE CONTROL BAR: choreography + story steps + playback -->
-          <div class="stage-control-bar" id="stage-control-bar">
-            <div class="choreo-segment" role="radiogroup" aria-label="Modo de animación">
-              <button type="button" class="seg-btn active" data-choreo="story" role="radio" aria-checked="true" title="Explicación guiada en 5 pasos">
-                <span class="seg-label">Historia</span>
-              </button>
-              <button type="button" class="seg-btn" data-choreo="bloom" role="radio" aria-checked="false" title="Floración cinética + polen">
-                <span class="seg-label">Floración</span>
-              </button>
-              <button type="button" class="seg-btn" data-choreo="curtain" role="radio" aria-checked="false" title="Compara Foto real ↔ Arte ASCII arrastrando ↔">
-                <span class="seg-label">Cortina</span>
-              </button>
-              <button type="button" class="seg-btn" data-choreo="pulse" role="radio" aria-checked="false" title="Pulso bioluminiscente por las nervaduras">
-                <span class="seg-label">Pulso</span>
-              </button>
-            </div>
-
-            <div class="story-transport" id="story-transport">
-              <button type="button" class="icon-btn" id="btn-story-prev" aria-label="Ant.: paso anterior" title="Paso anterior">Ant.</button>
-              <div class="story-steps-pills" role="tablist" aria-label="Pasos de cómo funciona cv2.Sobel">
-                ${STORY_ACTS.map(
-                  s => `
-                  <button
-                    type="button"
-                    class="story-step-pill ${s.act === 1 ? 'active' : ''}"
-                    data-story-act="${s.act}"
-                    id="btn-story-act-${s.act}"
-                    role="tab"
-                    aria-selected="${s.act === 1}"
-                    title="${s.shortLabel}"
-                  >
-                    <span class="pill-num">${s.act}</span><span class="pill-text">${s.shortLabel.replace(/^\d+\.\s*/, '')}</span>
-                  </button>
-                `
-                ).join('')}
-              </div>
-              <button type="button" class="icon-btn" id="btn-story-next" aria-label="Sig.: paso siguiente" title="Paso siguiente">Sig.</button>
-              <button
-                type="button"
-                class="icon-btn icon-btn-accent"
-                id="btn-story-autoplay"
-                aria-label="Pausar avance automático"
-                aria-pressed="true"
-                title="Pausar / reanudar el avance automático de pasos"
-              >Pausa</button>
-            </div>
-
-            <button type="button" class="icon-btn" id="btn-trigger-shockwave" aria-label="Onda: lanzar onda de choque vectorial" title="Lanzar onda de choque vectorial">Onda</button>
-          </div>
-
-          <!-- ONE-LINE STORY CAPTION -->
-          <div class="story-caption" id="story-explainer-banner" aria-live="polite">
-            <span class="story-badge" id="story-banner-badge">${STORY_ACTS[0].badge}</span>
-            <strong class="story-title" id="story-banner-title">${STORY_ACTS[0].title}</strong>
-            <p class="story-subtitle" id="story-banner-subtitle">${STORY_ACTS[0].subtitle}</p>
-            <div class="story-progress-track" aria-hidden="true">
-              <div class="story-progress-fill" id="story-progress-fill" style="width: 15%"></div>
-            </div>
-          </div>
-
-          <div class="stage-topbar">
-            <div class="window-dots">
-              <span class="win-dot crimson"></span>
-              <span class="win-dot gold"></span>
-              <span class="win-dot emerald"></span>
-              <span class="terminal-title" id="terminal-dim-label">python3 ave_del_paraiso_sobel.py — 88×53</span>
-            </div>
-
-            <div class="view-mode-tabs" role="group" aria-label="Modo de visualización">
-              <button type="button" class="mode-tab active" data-view-mode="combined" id="tab-mode-combined" aria-pressed="true">
-                Sobel + Color
-              </button>
-              <button type="button" class="mode-tab" data-view-mode="edges" id="tab-mode-edges" aria-pressed="false">
-                Trazos (/ | \\ -)
-              </button>
-              <button type="button" class="mode-tab" data-view-mode="vectors" id="tab-mode-vectors" aria-pressed="false">
-                Flechas ∇I (→ ↗ ↑)
-              </button>
-              <button type="button" class="mode-tab" data-view-mode="magnitude" id="tab-mode-magnitude" aria-pressed="false">
-                Magnitud |G|
-              </button>
-              <button type="button" class="mode-tab" id="btn-toggle-selectable">
-                Seleccionar Texto
-              </button>
-            </div>
-          </div>
-
-          <!-- UPPER VIEWPORT: ASCII Art Canvas + X-Ray Magnifier Lens + Reference PiP -->
+          <!-- ESCENARIO: barra flotante (modos + vistas + herramientas), flor ASCII y subtítulo del paso -->
           <div class="ascii-viewport-wrapper" id="ascii-viewport-wrapper">
-            <canvas
-              class="ascii-canvas"
-              id="ascii-canvas"
-              role="img"
-              aria-label="Arte ASCII direccional vivo de la flor Ave del Paraíso generado con cv2.Sobel"
-            ></canvas>
+            <div class="stage-control-bar" id="stage-control-bar">
+              <div class="choreo-segment" role="radiogroup" aria-label="Modo de animación">
+                <button type="button" class="seg-btn active" data-choreo="story" role="radio" aria-checked="true" title="Explicación guiada en 5 pasos">
+                  Historia
+                </button>
+                <button type="button" class="seg-btn" data-choreo="bloom" role="radio" aria-checked="false" title="Floración cinética + polen">
+                  Floración
+                </button>
+                <button type="button" class="seg-btn" data-choreo="curtain" role="radio" aria-checked="false" title="Compara Foto real ↔ Arte ASCII arrastrando ↔">
+                  Cortina
+                </button>
+                <button type="button" class="seg-btn" data-choreo="pulse" role="radio" aria-checked="false" title="Pulso bioluminiscente por las nervaduras">
+                  Pulso
+                </button>
+              </div>
+
+              <span class="float-divider" aria-hidden="true"></span>
+
+              <div class="view-mode-tabs" role="group" aria-label="Modo de visualización">
+                <button type="button" class="mode-tab active" data-view-mode="combined" id="tab-mode-combined" aria-pressed="true" aria-label="Sobel + Color" title="Sobel + Color: bordes direccionales y relleno de luz a 24 bits">
+                  <span class="view-glyph" aria-hidden="true">@</span><span class="view-label">Color</span>
+                </button>
+                <button type="button" class="mode-tab" data-view-mode="edges" id="tab-mode-edges" aria-pressed="false" aria-label="Trazos (/ | \\ -)" title="Trazos: solo los bordes (/ | \\ -)">
+                  <span class="view-glyph" aria-hidden="true">/</span><span class="view-label">Trazos</span>
+                </button>
+                <button type="button" class="mode-tab" data-view-mode="vectors" id="tab-mode-vectors" aria-pressed="false" aria-label="Flechas ∇I" title="Flechas: dirección del gradiente ∇I (→ ↗ ↑)">
+                  <span class="view-glyph" aria-hidden="true">↗</span><span class="view-label">Flechas</span>
+                </button>
+                <button type="button" class="mode-tab" data-view-mode="magnitude" id="tab-mode-magnitude" aria-pressed="false" aria-label="Magnitud |G|" title="Magnitud |G|: fuerza del borde">
+                  <span class="view-glyph" aria-hidden="true">|G|</span><span class="view-label">Magnitud</span>
+                </button>
+              </div>
+
+              <span class="float-divider" aria-hidden="true"></span>
+
+              <div class="stage-tools" role="group" aria-label="Herramientas del escenario">
+                <button type="button" class="tool-btn" id="btn-trigger-shockwave" aria-label="Onda: lanzar onda de choque vectorial" title="Lanzar onda de choque vectorial">
+                  ${ICONS.wave}
+                </button>
+                <button type="button" class="tool-btn" id="btn-toggle-neon" aria-pressed="true" aria-label="Brillo neón" title="Brillo neón en los caracteres (N)">
+                  ${ICONS.neon}
+                </button>
+                <button type="button" class="tool-btn" id="btn-toggle-selectable" aria-pressed="false" aria-label="Seleccionar texto" title="Ver el arte como texto seleccionable">
+                  ${ICONS.text}
+                </button>
+                <button type="button" class="tool-btn" id="btn-toggle-immersive" aria-pressed="false" aria-label="Pantalla completa" title="Modo inmersivo a pantalla completa (F)">
+                  <span class="icon-enter">${ICONS.expand}</span><span class="icon-exit">${ICONS.collapse}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="ascii-canvas-frame" id="ascii-canvas-frame">
+              <canvas
+                class="ascii-canvas"
+                id="ascii-canvas"
+                role="img"
+                aria-label="Arte ASCII direccional vivo de la flor Ave del Paraíso generado con cv2.Sobel"
+              ></canvas>
+              <canvas class="ascii-glow" id="ascii-glow" aria-hidden="true"></canvas>
+            </div>
             <div class="sr-only" id="ascii-sr-summary" aria-live="polite"></div>
             <pre class="ascii-pre-selectable" id="ascii-pre" hidden></pre>
+
+            <!-- SUBTÍTULO DEL PASO (como en un video) -->
+            <div class="story-caption" id="story-explainer-banner" aria-live="polite">
+              <div class="story-caption-head">
+                <span class="story-badge" id="story-banner-badge">PASO 1 DE 5</span>
+                <strong class="story-title" id="story-banner-title">${STORY_ACTS[0].title}</strong>
+              </div>
+              <p class="story-subtitle" id="story-banner-subtitle">${STORY_ACTS[0].subtitle}</p>
+            </div>
 
             <!-- Floating X-Ray Magnifier Lens on Hover/Touch -->
             <div class="xray-lens-card" id="xray-lens-card" hidden>
@@ -429,9 +438,10 @@ function buildShellHTML() {
             </div>
 
             <div class="coach-mark" id="coach-mark" hidden>
-              <div class="coach-row"><span class="coach-ico">1.</span> Pasa el cursor <em>(o toca)</em> la flor: lupa Rayos X + viento</div>
-              <div class="coach-row"><span class="coach-ico">2.</span> Clic en un pétalo = onda vectorial</div>
-              <div class="coach-row"><span class="coach-ico">3.</span> En modo Cortina, arrastra el asa amarilla ↔</div>
+              <div class="coach-row"><span class="coach-ico">1.</span> <span>Pasa el cursor <em>(o toca)</em> la flor: lupa Rayos X + viento</span></div>
+              <div class="coach-row"><span class="coach-ico">2.</span> <span>Clic en un pétalo = onda vectorial</span></div>
+              <div class="coach-row"><span class="coach-ico">3.</span> <span>Arrastra la línea de tiempo para recorrer los 5 pasos</span></div>
+              <div class="coach-row coach-row-keys"><span class="coach-ico">4.</span> <span>Tecla F = pantalla completa · Espacio = pausa</span></div>
               <button type="button" class="btn btn-sm" id="btn-coach-dismiss">Entendido</button>
             </div>
 
@@ -444,17 +454,55 @@ function buildShellHTML() {
             </div>
           </div>
 
-          <!-- MATHEMATICAL SOBEL CELL INSPECTOR HUD -->
-          <div class="sobel-hud-bar" id="sobel-hud-bar">
-            <div class="hud-metrics" id="hud-metrics-content">
-              <span class="hud-pill"><strong>Interactivo:</strong> Mueve el cursor para crear viento y ver la Lupa Rayos X • Haz clic en la flor para lanzar una <strong>Onda Vectorial</strong></span>
+          <!-- REPRODUCTOR: play/pausa, línea de tiempo con 5 capítulos arrastrable y datos de cv2.Sobel -->
+          <div class="story-player" id="story-player">
+            <button
+              type="button"
+              class="player-btn player-play"
+              id="btn-story-autoplay"
+              aria-label="Pausar avance automático"
+              aria-pressed="true"
+              title="Reproducir / pausar la historia (Espacio)"
+            >
+              <span class="icon-pause">${ICONS.pause}</span><span class="icon-play">${ICONS.play}</span>
+            </button>
+            <button type="button" class="player-btn" id="btn-story-prev" aria-label="Paso anterior" title="Paso anterior (←)">
+              ${ICONS.prev}
+            </button>
+
+            <div
+              class="story-timeline"
+              id="story-timeline"
+              role="slider"
+              tabindex="0"
+              aria-label="Línea de tiempo de la historia en 5 pasos"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              aria-valuetext="Paso 1 de 5: ${STORY_ACTS[0].chapter}"
+            >
+              <div class="timeline-track">
+                ${STORY_ACTS.map(
+                  s => `<div class="timeline-chapter" data-chapter="${s.act}"><div class="chapter-fill" id="chapter-fill-${s.act}"></div></div>`
+                ).join('')}
+                <div class="timeline-playhead" id="timeline-playhead" aria-hidden="true"></div>
+              </div>
+              <div class="timeline-labels" aria-hidden="true">
+                ${STORY_ACTS.map(
+                  s => `<span class="chapter-label" data-chapter="${s.act}" id="chapter-label-${s.act}"><span class="chapter-num">${s.act}</span><span class="chapter-name">${s.chapter}</span></span>`
+                ).join('')}
+              </div>
             </div>
-            <div class="hud-metrics">
-              <span class="hud-pill" id="pyodide-runtime-pill" hidden>
-                WASM cv2.Sobel: <strong id="stat-pyodide-ms">-- ms</strong>
-              </span>
-              <span class="hud-pill">Bordes Sobel: <strong id="stat-edge-ratio">--%</strong></span>
-              <span class="hud-pill">Celdas activas: <strong id="stat-active-cells">--</strong></span>
+
+            <button type="button" class="player-btn" id="btn-story-next" aria-label="Paso siguiente" title="Paso siguiente (→)">
+              ${ICONS.next}
+            </button>
+
+            <div class="player-stats" id="sobel-hud-bar">
+              <span class="hud-pill" id="pyodide-runtime-pill" hidden>WASM <strong id="stat-pyodide-ms">-- ms</strong></span>
+              <span class="hud-pill" title="Celdas que cv2.Sobel marcó como borde">Bordes <strong id="stat-edge-ratio">--%</strong></span>
+              <span class="hud-pill" title="Celdas con carácter dibujado">Celdas <strong id="stat-active-cells">--</strong></span>
+              <span class="hud-pill" title="Columnas × filas de la rejilla ASCII"><strong id="terminal-dim-label">88×53</strong></span>
             </div>
           </div>
 
@@ -796,46 +844,74 @@ function buildCliCommandText() {
 
 let lastStoryActRendered = 0;
 function updateStoryBannerUI() {
+  const isStory = state.choreography === 'story';
   const actObj = STORY_ACTS[Math.max(0, Math.min(4, state.storyAct - 1))];
-  const progPct = Math.round(((state.storyAct - 1 + state.storyActProgress) / 5) * 100);
-  const sig = `${state.storyAct}|${progPct}|${state.choreography}|${state.storyAutoCycle}`;
+  const overall = isStory ? (state.storyAct - 1 + state.storyActProgress) / 5 : 0;
+  const permille = Math.round(overall * 1000);
+  const sig = `${state.storyAct}|${permille}|${state.choreography}|${state.storyAutoCycle}`;
   if (sig === lastStoryBannerSig) return;
   lastStoryBannerSig = sig;
 
-  const fillEl = document.getElementById('story-progress-fill');
-  if (fillEl) fillEl.style.width = `${Math.max(6, Math.min(100, progPct))}%`;
+  // Línea de tiempo: capítulos ya vistos llenos, el actual según su avance, los siguientes vacíos
+  for (let i = 1; i <= 5; i++) {
+    const fill = document.getElementById(`chapter-fill-${i}`);
+    if (!fill) continue;
+    let pct = 0;
+    if (isStory) pct = i < state.storyAct ? 100 : i === state.storyAct ? state.storyActProgress * 100 : 0;
+    fill.style.transform = `scaleX(${(pct / 100).toFixed(4)})`;
+  }
+  const playhead = document.getElementById('timeline-playhead');
+  if (playhead) playhead.style.left = `${(overall * 100).toFixed(2)}%`;
 
-  const bar = document.getElementById('stage-control-bar');
-  if (bar) bar.classList.toggle('is-story', state.choreography === 'story');
-
-  const autoBtn = document.getElementById('btn-story-autoplay');
-  if (autoBtn) {
-    const playing = state.storyAutoCycle && state.choreography === 'story';
-    autoBtn.textContent = playing ? 'Pausa' : 'Auto';
-    autoBtn.setAttribute('aria-pressed', String(playing));
-    autoBtn.setAttribute('aria-label', playing ? 'Pausar avance automático' : 'Reanudar avance automático');
+  const timeline = document.getElementById('story-timeline');
+  if (timeline) {
+    timeline.setAttribute('aria-valuenow', String(Math.round(overall * 100)));
+    timeline.setAttribute(
+      'aria-valuetext',
+      isStory ? `Paso ${state.storyAct} de 5: ${actObj.chapter}` : 'Historia en pausa: elige un paso para empezar'
+    );
   }
 
-  const captionKey = state.choreography === 'story' ? `story-${state.storyAct}` : state.choreography;
+  const player = document.getElementById('story-player');
+  if (player) player.classList.toggle('is-idle', !isStory);
+  const bar = document.getElementById('stage-control-bar');
+  if (bar) bar.classList.toggle('is-story', isStory);
+
+  const playing = state.storyAutoCycle && isStory;
+  const autoBtn = document.getElementById('btn-story-autoplay');
+  if (autoBtn) {
+    autoBtn.classList.toggle('is-playing', playing);
+    autoBtn.setAttribute('aria-pressed', String(playing));
+    autoBtn.setAttribute('aria-label', playing ? 'Pausar avance automático' : 'Reproducir la historia');
+  }
+
+  const captionKey = isStory ? `story-${state.storyAct}` : state.choreography;
   if (captionKey === lastStoryActRendered) return;
   lastStoryActRendered = captionKey;
 
-  document.querySelectorAll('[data-story-act]').forEach(btn => {
-    const isActive = Number(btn.getAttribute('data-story-act')) === state.storyAct;
-    btn.classList.toggle('active', isActive);
-    btn.setAttribute('aria-selected', String(isActive));
-  });
+  for (let i = 1; i <= 5; i++) {
+    document.getElementById(`chapter-label-${i}`)?.classList.toggle('active', isStory && i === state.storyAct);
+  }
 
-  const caption = state.choreography === 'story' ? actObj : CHOREO_CAPTIONS[state.choreography] || actObj;
+  const caption = isStory ? actObj : CHOREO_CAPTIONS[state.choreography] || actObj;
   const badgeEl = document.getElementById('story-banner-badge');
   const titleEl = document.getElementById('story-banner-title');
   const subEl = document.getElementById('story-banner-subtitle');
   if (badgeEl) badgeEl.textContent = caption.badge.replace(/\s•.*$/, '');
   if (titleEl) {
     titleEl.textContent = caption.title;
-    titleEl.title = caption.subtitle;
+    titleEl.title = caption.title;
   }
-  if (subEl) subEl.textContent = caption.subtitle;
+  if (subEl) {
+    subEl.textContent = caption.subtitle;
+    subEl.title = caption.subtitle;
+  }
+  const captionEl = document.getElementById('story-explainer-banner');
+  if (captionEl && !reducedMotion) {
+    captionEl.classList.remove('caption-enter');
+    void captionEl.offsetWidth; // reinicia la animación de entrada del subtítulo
+    captionEl.classList.add('caption-enter');
+  }
 }
 
 function syncChoreoButtons() {
@@ -933,49 +1009,76 @@ function isMobileViewport() {
   return window.matchMedia?.('(max-width: 720px)').matches;
 }
 
-// Medidas del escritorio que no cambian cuadro a cuadro: se recalculan al redimensionar o al
-// cargar las fuentes, nunca al pasar el cursor (el HUD cambia de texto y no debe mover el lienzo).
-let desktopCanvasLayout = null;
+// Medidas del escenario que no cambian cuadro a cuadro: se recalculan al redimensionar, al cargar
+// las fuentes o cuando cambian las barras, nunca al pasar el cursor ni en cada cuadro.
+let canvasLayout = null;
 
 function invalidateCanvasLayout() {
-  desktopCanvasLayout = null;
+  canvasLayout = null;
 }
 
-function measureDesktopCanvasLayout() {
+function visibleHeight(el) {
+  // getClientRects() también cuenta los elementos fijos (las pestañas de móvil), que no tienen offsetParent
+  return el && !el.hidden && el.getClientRects().length > 0 ? el.offsetHeight : 0;
+}
+
+function measureCanvasLayout() {
   const wrapper = document.getElementById('ascii-viewport-wrapper');
-  if (!wrapper) return null;
-  const hud = document.getElementById('sobel-hud-bar');
-  const wrapperStyle = getComputedStyle(wrapper);
-  const wrapperChrome =
-    parseFloat(wrapperStyle.paddingTop) +
-    parseFloat(wrapperStyle.paddingBottom) +
-    parseFloat(wrapperStyle.borderTopWidth) +
-    parseFloat(wrapperStyle.borderBottomWidth);
+  const frame = document.getElementById('ascii-canvas-frame');
+  if (!wrapper || !frame || frame.hidden || frame.offsetHeight === 0) return null;
+
+  // Todo lo que ocupa el escenario aparte de la flor: márgenes, barra flotante, subtítulo y la
+  // lupa acoplada (táctil y pantallas medianas). Se suma pieza por pieza, no con la altura del
+  // contenedor, porque en pantalla completa el contenedor se estira y ese espacio libre no cuenta.
+  const cs = getComputedStyle(wrapper);
+  const gap = parseFloat(cs.rowGap) || 0;
+  const lens = document.getElementById('xray-lens-card');
+  const parts = [
+    visibleHeight(document.getElementById('stage-control-bar')),
+    visibleHeight(document.getElementById('story-explainer-banner')),
+    lens && lens.classList.contains('is-docked') && visibleHeight(lens)
+      ? visibleHeight(lens) + (parseFloat(getComputedStyle(lens).marginTop) || 0)
+      : 0
+  ].filter(h => h > 0);
+  const stageChrome =
+    (parseFloat(cs.paddingTop) || 0) +
+    (parseFloat(cs.paddingBottom) || 0) +
+    wrapper.clientTop * 2 +
+    parts.reduce((sum, h) => sum + h + gap, 0);
+
   return {
-    top: wrapper.getBoundingClientRect().top + window.scrollY,
-    reserve: wrapperChrome + (hud && hud.offsetHeight > 0 ? hud.offsetHeight : 0) + 12
+    top: wrapper.getBoundingClientRect().top + (state.immersive ? 0 : window.scrollY),
+    stageChrome,
+    playerH: visibleHeight(document.getElementById('story-player')),
+    noteH: visibleHeight(document.getElementById('code-plain-explainer')),
+    tabbarH: visibleHeight(document.getElementById('mobile-tabbar'))
   };
 }
 
-// Altura disponible para el lienzo ASCII: en escritorio la flor ocupa toda la pantalla desde
-// su posición hasta dejar visible la barra de datos (HUD); el código queda justo debajo.
-// En móvil adaptamos según si hay cajón abierto.
+// Altura disponible para el lienzo ASCII. En escritorio la flor ocupa la pantalla desde su
+// posición hasta dejar visible el reproductor; en pantalla completa, toda la pantalla. En móvil
+// se descuentan la lupa acoplada, la nota del código y las pestañas inferiores.
 function computeAvailableCanvasHeight() {
   const vh = window.innerHeight || 900;
-  if (state.verticalFraming) return Math.max(420, vh - 120);
+  if (state.verticalFraming && !state.immersive) return Math.max(420, vh - 120);
+  if (!canvasLayout) canvasLayout = measureCanvasLayout();
+  const layout = canvasLayout;
+  if (!layout) return Math.max(320, vh - 400);
+
+  if (state.immersive) {
+    return Math.max(200, vh - layout.top - layout.stageChrome - layout.playerH - 8);
+  }
   if (isMobileViewport()) {
-    const wrapper = document.getElementById('ascii-viewport-wrapper');
-    const topY = wrapper ? wrapper.getBoundingClientRect().top : 180;
-    const effectiveTop = topY > 40 && topY < vh * 0.55 ? topY : 180;
     if (state.mobileTab !== 'escena') {
-      return Math.max(125, vh * 0.52 - effectiveTop - 16);
+      return Math.max(125, vh * 0.52 - layout.top - layout.stageChrome - 8);
     }
-    return Math.max(190, vh - effectiveTop - 165);
+    return Math.max(
+      190,
+      vh - layout.top - layout.stageChrome - layout.playerH - layout.noteH - layout.tabbarH - 8
+    );
   }
   if (isCompactLayout()) return Math.max(240, vh * 0.5);
-  if (!desktopCanvasLayout) desktopCanvasLayout = measureDesktopCanvasLayout();
-  if (!desktopCanvasLayout) return Math.max(320, vh - 400);
-  return Math.max(320, vh - desktopCanvasLayout.top - desktopCanvasLayout.reserve);
+  return Math.max(320, vh - layout.top - layout.stageChrome - layout.playerH - 12);
 }
 
 function drawAsciiGridToCanvas() {
@@ -994,7 +1097,8 @@ function drawAsciiGridToCanvas() {
 
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const defaultCharW = cols > 110 ? 7.2 : cols > 85 ? 8.6 : 10.2;
-  const minCharFloor = mobile && state.mobileTab !== 'escena' ? 1.5 : 2.6;
+  // En pantallas muy bajas (iPhone SE) la flor puede encoger un poco más para que el reproductor quepa
+  const minCharFloor = mobile && state.mobileTab !== 'escena' ? 1.5 : mobile && window.innerHeight < 620 ? 2.1 : 2.6;
   const maxFitCharW = Math.max(minCharFloor, (availW - padX * 2) / cols);
   const availH = computeAvailableCanvasHeight();
   const maxFitByHeight = Math.max(minCharFloor, (availH - padY * 2) / rows / 1.92);
@@ -1015,9 +1119,8 @@ function drawAsciiGridToCanvas() {
   ctx.save();
   ctx.scale(dpr, dpr);
 
-  // Obsidian terminal background
-  ctx.fillStyle = '#04060a';
-  ctx.fillRect(0, 0, logicalW, logicalH);
+  // Fondo transparente: la flor flota sobre el brillo ambiental del escenario
+  ctx.clearRect(0, 0, logicalW, logicalH);
 
   const innerW = cols * baseCharW;
   const innerH = rows * baseCharH;
@@ -1281,6 +1384,8 @@ function drawAsciiGridToCanvas() {
 
   ctx.restore();
 
+  updateGlowLayer(canvas, splitX > padX + 2 ? splitX : -1, dpr, baseCharW);
+
   canvas.dataset.charW = String(baseCharW);
   canvas.dataset.charH = String(baseCharH);
   canvas.dataset.padX = String(padX);
@@ -1363,15 +1468,21 @@ function updateXRayMagnifierLens(cellInfo) {
   const compact = isCompactLayout() || Boolean(state.lastPointer?.isTouch);
   const targetInfo = cellInfo || (compact ? getDefaultSampleCell() : null);
 
+  const wasInFlow = card.classList.contains('is-docked') && !card.hidden;
   if (!targetInfo) {
     card.hidden = true;
+    document.getElementById('ascii-viewport-wrapper')?.classList.remove('is-inspecting');
+    if (wasInFlow) invalidateCanvasLayout();
     return;
   }
 
   card.hidden = false;
   positionXRayLens(card);
+  if (wasInFlow !== card.classList.contains('is-docked')) invalidateCanvasLayout();
   const { col, row, cell } = targetInfo;
   const isPromptState = !cellInfo && compact;
+  // En móvil el subtítulo y la lupa comparten franja: la lupa solo aparece mientras se inspecciona
+  document.getElementById('ascii-viewport-wrapper')?.classList.toggle('is-inspecting', !isPromptState);
   const coordEl = document.getElementById('xray-coord-label');
   const arrowEl = document.getElementById('xray-arrow-char');
   const edgeEl = document.getElementById('xray-edge-char');
@@ -1457,9 +1568,7 @@ function updateStatsAndHud() {
   const { stats, cols, rows } = state.gridData;
 
   const dimLabel = document.getElementById('terminal-dim-label');
-  if (dimLabel) {
-    dimLabel.textContent = `python3 ave_del_paraiso_sobel.py — ${cols}×${rows}`;
-  }
+  if (dimLabel) dimLabel.textContent = `${cols}×${rows}`;
 
   const ratioEl = document.getElementById('stat-edge-ratio');
   if (ratioEl) ratioEl.textContent = `${stats.edgeRatio}% (${stats.edgeCount})`;
@@ -1473,35 +1582,9 @@ function updateStatsAndHud() {
   if (canvas) canvas.setAttribute('aria-label', summaryText);
 }
 
+// El detalle de la celda bajo el cursor vive en la Lupa Rayos X
 function updateHoverHud(cellInfo) {
-  const hud = document.getElementById('hud-metrics-content');
   updateXRayMagnifierLens(cellInfo);
-  if (!hud) return;
-
-  if (!cellInfo) {
-    hud.innerHTML = `
-      <span class="hud-pill"><strong>Interactivo:</strong> Mueve el cursor o desliza el dedo para crear viento y ver la Lupa Rayos X • Toca la flor para lanzar una <strong>Onda Vectorial</strong></span>
-    `;
-    return;
-  }
-
-  const { col, row, cell } = cellInfo;
-  const displayChar = cell.char !== ' ' ? cell.char : cell.edgeChar !== ' ' ? cell.edgeChar : '·';
-  const rgbHex = `#${[cell.r, cell.g, cell.b].map(v => v.toString(16).padStart(2, '0')).join('')}`;
-  const kindLabel = cell.isEdge ? 'Borde cv2.Sobel' : cell.char !== ' ' ? 'Relleno Luminancia' : 'Fondo';
-
-  hud.innerHTML = `
-    <span class="hud-pill">Celda: <strong>(${col}, ${row})</strong></span>
-    <span class="hud-pill">Vector: <strong>${cell.arrowChar || '•'}</strong> → <span class="hud-glyph-badge">${displayChar}</span> <span>${kindLabel}</span></span>
-    <span class="hud-pill">Gx: <strong>${cell.gx}</strong></span>
-    <span class="hud-pill">Gy: <strong>${cell.gy}</strong></span>
-    <span class="hud-pill">|G|: <strong>${cell.mag}</strong>/255</span>
-    <span class="hud-pill">θ: <strong>${cell.angle}°</strong></span>
-    <span class="hud-pill">
-      <span class="hud-swatch" style="background:${rgbHex}"></span>
-      <strong>\\033[38;2;${cell.r};${cell.g};${cell.b}m</strong>
-    </span>
-  `;
 }
 
 // Parámetros de deformación (brisa, floración, viento) con los que se muestrea la fuente.
@@ -1685,21 +1768,31 @@ function startAnimationLoop() {
   animFrameId = requestAnimationFrame(tick);
 }
 
-function selectStoryAct(actNum, autoCycle = false) {
+// Va al paso `actNum`. `progress` (0..1) fija el avance dentro del paso; si se omite, al reproducir
+// empieza desde el inicio y en pausa muestra el paso casi completo para que se vea el resultado.
+function selectStoryAct(actNum, autoCycle = false, progress = null) {
+  const wasStory = state.choreography === 'story';
+  const prevAct = state.storyAct;
   state.choreography = 'story';
   state.curtainEnabled = false;
   state.storyAct = Math.max(1, Math.min(5, actNum));
-  state.storyActProgress = autoCycle ? 0.02 : 0.72;
+  state.storyActProgress = progress !== null ? Math.max(0, Math.min(0.999, progress)) : autoCycle ? 0.02 : 0.72;
   state.storyAutoCycle = autoCycle;
-  storyActStartTime = performance.now();
+  // Al reanudar, el reloj del paso continúa desde el avance actual en vez de reiniciarlo
+  storyActStartTime = performance.now() - state.storyActProgress * (ACT_DURATIONS_MS[state.storyAct - 1] || 3200);
 
   const actMeta = STORY_ACTS[state.storyAct - 1];
   if (actMeta) {
     state.activeCodeLine = actMeta.codeLine;
   }
 
-  syncChoreoButtons();
-  renderLiveCodeDock(true);
+  if (!wasStory) {
+    syncChoreoButtons();
+  } else {
+    lastStoryBannerSig = '';
+    updateStoryBannerUI();
+  }
+  if (!wasStory || prevAct !== state.storyAct) renderLiveCodeDock(true);
 
   if (state.renderTarget !== 'canvas') {
     toggleSelectableMode(false);
@@ -1711,9 +1804,28 @@ function selectStoryAct(actNum, autoCycle = false) {
   }
 }
 
+// Anterior / siguiente conservan el estado de reproducción, como en un reproductor de video
 function stepStory(delta) {
-  const next = ((state.storyAct - 1 + delta + 5) % 5) + 1;
-  selectStoryAct(next, false);
+  const isStory = state.choreography === 'story';
+  const next = isStory ? ((state.storyAct - 1 + delta + 5) % 5) + 1 : delta > 0 ? 1 : 5;
+  selectStoryAct(next, isStory && state.storyAutoCycle);
+}
+
+// Posición 0..1 en la línea de tiempo completa (5 capítulos iguales)
+function seekTimeline(overall, playing) {
+  const clamped = Math.min(0.9999, Math.max(0, overall));
+  const act = Math.floor(clamped * 5) + 1;
+  selectStoryAct(act, playing, clamped * 5 - (act - 1));
+}
+
+function toggleStoryPlayback() {
+  if (!state.motionPlaying) setMotionPlaying(true);
+  if (state.choreography !== 'story') {
+    selectStoryAct(1, true, 0);
+    return;
+  }
+  const resumeFrom = state.storyActProgress >= 0.98 ? 0 : state.storyActProgress;
+  selectStoryAct(state.storyAct, !state.storyAutoCycle, state.storyAutoCycle ? state.storyActProgress : resumeFrom);
 }
 
 function setMotionPlaying(playing) {
@@ -1784,15 +1896,20 @@ function toggleSelectableMode(forcePre) {
   const toPre = typeof forcePre === 'boolean' ? forcePre : state.renderTarget === 'canvas';
   state.renderTarget = toPre ? 'pre' : 'canvas';
 
+  const frame = document.getElementById('ascii-canvas-frame');
+  btn?.setAttribute('aria-pressed', String(toPre));
   if (toPre) {
     canvas.hidden = true;
+    if (frame) frame.hidden = true;
     pre.hidden = false;
     btn?.classList.add('active');
     renderSelectablePre();
   } else {
     canvas.hidden = false;
+    if (frame) frame.hidden = false;
     pre.hidden = true;
     btn?.classList.remove('active');
+    invalidateCanvasLayout();
     drawAsciiGridToCanvas();
     if (state.motionPlaying) startAnimationLoop();
   }
@@ -2025,6 +2142,7 @@ function setMobileTab(tab) {
     btn.classList.toggle('active', isActive);
     btn.setAttribute('aria-pressed', String(isActive));
   });
+  invalidateCanvasLayout();
   drawAsciiGridToCanvas();
   if (tab !== 'escena' && isCompactLayout()) {
     // Lleva la flor arriba para que se vea mientras se ajusta en el panel inferior
@@ -2047,6 +2165,169 @@ function maybeShowCoachMark() {
   setTimeout(dismissCoachMark, 5000);
 }
 
+// --- Línea de tiempo: clic para saltar, arrastre para recorrer los 5 pasos ---------------------
+function bindTimelineScrubbing() {
+  const timeline = document.getElementById('story-timeline');
+  const track = timeline?.querySelector('.timeline-track');
+  if (!timeline || !track) return;
+
+  let scrub = null;
+  const positionOf = e => {
+    const rect = track.getBoundingClientRect();
+    return rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0;
+  };
+
+  timeline.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    timeline.focus({ preventScroll: true });
+    const wasPlaying = state.choreography === 'story' && state.storyAutoCycle;
+
+    // Un clic en el nombre de un capítulo salta a su inicio
+    const label = e.target.closest('.chapter-label');
+    if (label) {
+      const act = Number(label.getAttribute('data-chapter'));
+      selectStoryAct(act, wasPlaying || state.choreography !== 'story', wasPlaying ? 0.02 : null);
+      return;
+    }
+
+    scrub = { pointerId: e.pointerId, wasPlaying };
+    timeline.setPointerCapture?.(e.pointerId);
+    timeline.classList.add('is-scrubbing');
+    seekTimeline(positionOf(e), false);
+  });
+
+  timeline.addEventListener('pointermove', e => {
+    if (scrub && e.pointerId === scrub.pointerId) seekTimeline(positionOf(e), false);
+  });
+
+  const endScrub = e => {
+    if (!scrub || e.pointerId !== scrub.pointerId) return;
+    const { wasPlaying } = scrub;
+    scrub = null;
+    timeline.classList.remove('is-scrubbing');
+    // Si estaba reproduciendo, sigue desde donde soltaste
+    if (wasPlaying) selectStoryAct(state.storyAct, true, state.storyActProgress);
+  };
+  timeline.addEventListener('pointerup', endScrub);
+  timeline.addEventListener('pointercancel', endScrub);
+
+  timeline.addEventListener('keydown', e => {
+    if (e.key === 'Home') {
+      e.preventDefault();
+      seekTimeline(0, state.storyAutoCycle);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      selectStoryAct(5, false);
+    }
+  });
+}
+
+// --- Barra flotante que se atenúa en reposo ----------------------------------------------------
+let stageIdleTimer = null;
+function markStageActive() {
+  const stage = document.getElementById('sobel-split-stage');
+  if (!stage) return;
+  stage.classList.remove('is-idle-ui');
+  clearTimeout(stageIdleTimer);
+  stageIdleTimer = setTimeout(() => {
+    // Con el teclado (foco visible dentro del escenario) la barra no se atenúa
+    if (state.immersive || !stage.querySelector(':focus-visible')) stage.classList.add('is-idle-ui');
+  }, STAGE_IDLE_MS);
+}
+
+// --- Brillo neón ---------------------------------------------------------------------------------
+function setNeonGlow(on) {
+  state.neonGlow = on;
+  safeStorageSet(NEON_STORAGE_KEY, on ? '1' : '0');
+  const btn = document.getElementById('btn-toggle-neon');
+  if (btn) {
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+  document.getElementById('ascii-viewport-wrapper')?.classList.toggle('neon-on', on);
+  if (!animFrameId) drawAsciiGridToCanvas();
+}
+
+// Copia el arte ASCII a una capa reducida que el CSS desenfoca y suma con mezcla "screen":
+// así cada carácter brilla sin pagar un shadowBlur por letra. La foto de la cortina no brilla.
+// El halo se pinta en un lienzo a 1/4 de resolución con el desenfoque ya aplicado (ctx.filter): así el
+// navegador solo lo escala y lo mezcla, en vez de desenfocar con CSS una capa grande en cada cuadro.
+// Sin ctx.filter (Safari antiguo) se usa el filtro CSS de respaldo.
+const GLOW_SCALE = 0.25;
+let glowFilterSupported = null;
+
+function updateGlowLayer(canvas, splitX, dpr, charW) {
+  const glow = document.getElementById('ascii-glow');
+  if (!glow) return;
+  if (!state.neonGlow || state.renderTarget !== 'canvas') {
+    glow.hidden = true;
+    return;
+  }
+  glow.hidden = false;
+  const gctx = glow.getContext('2d');
+  if (glowFilterSupported === null) {
+    glowFilterSupported = typeof gctx.filter === 'string';
+    glow.classList.toggle('is-baked', glowFilterSupported);
+  }
+
+  const scale = glowFilterSupported ? GLOW_SCALE : 0.5;
+  const gw = Math.max(1, Math.round(canvas.width * scale));
+  const gh = Math.max(1, Math.round(canvas.height * scale));
+  if (glow.width !== gw) glow.width = gw;
+  if (glow.height !== gh) glow.height = gh;
+
+  const blurCss = Math.max(3, Math.min(10, charW * 1.2));
+  if (glowFilterSupported) {
+    const blurPx = Math.max(0.6, blurCss * dpr * scale * 0.8);
+    gctx.filter = `blur(${blurPx.toFixed(2)}px) brightness(2.5) saturate(1.7)`;
+  }
+  gctx.globalCompositeOperation = 'copy';
+  gctx.drawImage(canvas, 0, 0, gw, gh);
+  gctx.globalCompositeOperation = 'source-over';
+  if (glowFilterSupported) gctx.filter = 'none';
+  // La foto de la cortina no brilla: solo los caracteres
+  if (splitX > 0) gctx.clearRect(0, 0, Math.ceil(splitX * dpr * scale), gh);
+
+  if (!glowFilterSupported) {
+    const blurValue = `${blurCss.toFixed(1)}px`;
+    if (glow.dataset.blur !== blurValue) {
+      glow.dataset.blur = blurValue;
+      glow.style.setProperty('--glow-blur', blurValue);
+    }
+  }
+}
+
+// --- Modo inmersivo (pantalla completa solo con la flor) ------------------------------------------
+function setImmersive(on) {
+  if (state.immersive === on) return;
+  state.immersive = on;
+  document.body.classList.toggle('is-immersive', on);
+  const btn = document.getElementById('btn-toggle-immersive');
+  if (btn) {
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Pantalla completa');
+    btn.title = on ? 'Salir de pantalla completa (F o Esc)' : 'Modo inmersivo a pantalla completa (F)';
+  }
+
+  const stage = document.getElementById('sobel-split-stage');
+  if (on) {
+    setExportMenuOpen(false);
+    const request = stage?.requestFullscreen || stage?.webkitRequestFullscreen;
+    if (request && !document.fullscreenElement) {
+      // Sin API de pantalla completa (iPhone) queda el modo inmersivo por CSS
+      Promise.resolve(request.call(stage)).catch(() => {});
+    }
+  } else if (document.fullscreenElement) {
+    Promise.resolve(document.exitFullscreen?.()).catch(() => {});
+  }
+
+  markStageActive();
+  invalidateCanvasLayout();
+  if (!animFrameId) drawAsciiGridToCanvas();
+}
+
 function bindEvents() {
   const relayoutCanvas = () => {
     invalidateCanvasLayout();
@@ -2059,7 +2340,7 @@ function bindEvents() {
   document.fonts?.ready?.then(relayoutCanvas);
   if (typeof ResizeObserver !== 'undefined') {
     const aboveCanvas = new ResizeObserver(relayoutCanvas);
-    ['.studio-header', '#stage-control-bar', '#story-explainer-banner', '.stage-topbar'].forEach(sel => {
+    ['.studio-header', '#stage-control-bar', '#story-explainer-banner', '#story-player'].forEach(sel => {
       const el = document.querySelector(sel);
       if (el) aboveCanvas.observe(el);
     });
@@ -2097,27 +2378,44 @@ function bindEvents() {
     }
   });
 
-  document.querySelectorAll('[data-story-act]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const actNum = Number(btn.getAttribute('data-story-act'));
-      selectStoryAct(actNum, false);
-    });
-  });
-
   document.getElementById('btn-story-prev')?.addEventListener('click', () => stepStory(-1));
   document.getElementById('btn-story-next')?.addEventListener('click', () => stepStory(1));
-  document.getElementById('btn-story-autoplay')?.addEventListener('click', () => {
-    if (!state.motionPlaying) setMotionPlaying(true);
-    selectStoryAct(state.storyAct, !state.storyAutoCycle);
-  });
+  document.getElementById('btn-story-autoplay')?.addEventListener('click', toggleStoryPlayback);
+  bindTimelineScrubbing();
 
-  // Atajos de teclado: ← → para cambiar de paso (fuera de campos de formulario)
+  // Atajos de teclado (fuera de campos de formulario): ← → paso, Espacio pausa, F pantalla completa, N neón
   document.addEventListener('keydown', e => {
     if (e.target.closest('input, select, textarea, [role="menu"]')) return;
-    if (state.choreography !== 'story') return;
-    if (e.key === 'ArrowRight') stepStory(1);
-    else if (e.key === 'ArrowLeft') stepStory(-1);
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    markStageActive();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if (state.choreography !== 'story') return;
+      e.preventDefault();
+      stepStory(e.key === 'ArrowRight' ? 1 : -1);
+    } else if (e.key === ' ' && !e.target.closest('button, a')) {
+      e.preventDefault();
+      toggleStoryPlayback();
+    } else if (e.key === 'f' || e.key === 'F') {
+      setImmersive(!state.immersive);
+    } else if (e.key === 'n' || e.key === 'N') {
+      setNeonGlow(!state.neonGlow);
+    } else if (e.key === 'Escape' && state.immersive) {
+      setImmersive(false);
+    }
   });
+
+  document.getElementById('btn-toggle-neon')?.addEventListener('click', () => setNeonGlow(!state.neonGlow));
+  document.getElementById('btn-toggle-immersive')?.addEventListener('click', () => setImmersive(!state.immersive));
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && state.immersive) setImmersive(false);
+  });
+
+  // La barra flotante se atenúa cuando no mueves el cursor (y desaparece en pantalla completa)
+  const stageSection = document.getElementById('sobel-split-stage');
+  stageSection?.addEventListener('pointermove', markStageActive, { passive: true });
+  stageSection?.addEventListener('pointerdown', markStageActive, { passive: true });
+  stageSection?.addEventListener('focusin', markStageActive);
+  markStageActive();
 
   document.querySelectorAll('[data-choreo]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2160,6 +2458,7 @@ function bindEvents() {
     e.currentTarget.classList.toggle('active', state.verticalFraming);
     e.currentTarget.setAttribute('aria-pressed', String(state.verticalFraming));
     document.getElementById('studio-workspace')?.classList.toggle('vertical-framing', state.verticalFraming);
+    invalidateCanvasLayout();
     drawAsciiGridToCanvas();
   });
 
@@ -2363,9 +2662,11 @@ function bindEvents() {
     };
 
     let touchLensTimer = null;
+    let touchInspectTimer = null;
 
     const handleGestureStart = (pt, isTouch, pointerId = null) => {
       dismissCoachMark();
+      clearTimeout(touchInspectTimer);
       const onHandle = isNearCurtainLine(pt, isTouch);
       downInfo = { x: pt.x, y: pt.y, onHandle, moved: false };
       if (pointerId !== null) {
@@ -2421,6 +2722,16 @@ function bindEvents() {
           lastNormX = null;
           if (!state.motionPlaying) drawAsciiGridToCanvas();
         }, 2500);
+        // En móvil, unos segundos después de soltar, la lupa deja su franja al subtítulo del paso
+        if (isMobileViewport()) {
+          clearTimeout(touchInspectTimer);
+          touchInspectTimer = setTimeout(() => {
+            if (downInfo) return;
+            state.hoveredCell = null;
+            updateHoverHud(null);
+            if (!state.motionPlaying) drawAsciiGridToCanvas();
+          }, 5000);
+        }
       }
       if (!state.motionPlaying) drawAsciiGridToCanvas();
     };
@@ -2500,7 +2811,9 @@ function bindEvents() {
 function init() {
   initPollenParticles(reducedMotion ? 8 : 28);
   state.curtainHintSeen = Boolean(safeStorageGet(CURTAIN_HINT_STORAGE_KEY));
+  state.neonGlow = safeStorageGet(NEON_STORAGE_KEY) !== '0';
   buildShellHTML();
+  setNeonGlow(state.neonGlow);
   renderKernelMatrices();
   setCodeFocus((window.innerHeight || 900) < 1000 || isCompactLayout());
   syncChoreoButtons();
