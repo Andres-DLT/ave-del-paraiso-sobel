@@ -56,16 +56,20 @@ La aplicación web reproduce con paridad matemática exacta el pipeline de `cv2.
 
 - **Cabecera Compacta + Menú `Exportar`**:
   - Controles directos (`Flor Viva`, `9:16`) y un menú desplegable **`Exportar`** que agrupa la grabación de video vertical 9:16 (`WebM` / `GIF`), copiado de arte ASCII plano, ANSI 24-bit, script Python personalizado y descarga directa de `ave_del_paraiso_sobel.py`.
-- **Barra Única de Escena + Guía en 5 Pasos con Transporte (`Ant. / Pausa / Sig.`)**:
-  - **Modos de Animación Unificados**: Selector segmentado (`Historia` | `Floración` | `Cortina` | `Pulso`) junto a las píldoras de los 5 pasos (**1. Foto Real** → **2. Escáner $G_x$ (`|`)** → **3. Escáner $G_y$ (`-`)** → **4. Brújula (`/ | \ -`)** → **5. Floración Viva**) con controles para pausar o avanzar/retroceder pasos manualmente (o con las flechas `←` / `→`) y leyenda compacta de una sola línea.
+- **Escenario tipo Reproductor de Video**:
+  - **Barra Flotante Translúcida**: Modos (`Historia` | `Floración` | `Cortina` | `Pulso`), vistas (`Color` | `Trazos` | `Flechas` | `Magnitud`) y herramientas (onda, brillo neón, modo texto, pantalla completa) en una sola barra de cristal sobre la flor, que se atenúa cuando no mueves el cursor.
+  - **Línea de Tiempo con 5 Capítulos**: Botón `Play/Pausa` y una barra que puedes arrastrar o tocar para saltar entre los pasos (**1. Foto real** → **2. Escáner $G_x$ (`|`)** → **3. Escáner $G_y$ (`-`)** → **4. Brújula (`/ | \ -`)** → **5. Floración**). El paso actual aparece como subtítulo bajo la flor.
+  - **Modo Inmersivo**: La flor a pantalla completa, sin paneles; la barra y el reproductor desaparecen si no mueves el cursor.
+  - **Brillo Neón**: Halo luminoso y líneas de barrido sobre los caracteres ASCII (la foto real de la cortina no brilla). Se recuerda entre visitas.
+  - **Atajos de Teclado**: `Espacio` reproduce o pausa, `←` / `→` cambian de paso, `F` pantalla completa, `N` brillo neón y `Esc` sale de pantalla completa.
   - **Gestos Separados (Cortina `↔` vs. Onda Vectorial `Onda`)**: Arrastrar el asa central `↔` (con pulso de bienvenida y cursor `ew-resize`) desliza la cortina Foto HD ↔ Arte ASCII sin disparar ondas accidentales; hacer clic o tocar cualquier pétalo lanza una **Onda de Choque Vectorial**.
-  - **Lupa Rayos X Dinámica (`Lupa Rayos X cv2.Sobel`)**: Sigue suavemente al cursor cambiando de lado cerca de los bordes para no tapar nunca la flor, y en pantallas táctiles/móviles se acopla debajo del lienzo.
+  - **Lupa Rayos X Dinámica (`Lupa Rayos X cv2.Sobel`)**: Sigue suavemente al cursor cambiando de lado cerca de los bordes para no tapar nunca la flor, y en pantallas táctiles/móviles se acopla debajo del lienzo (en el teléfono ocupa el lugar del subtítulo mientras tocas la flor).
 - **Panel Inferior Plegable (`ave_del_paraiso_sobel.py` en Vivo + Modo Foco 3 Líneas)**:
   - **Vista Compacta sin Scroll**: En pantallas de laptop se activa por defecto el modo foco (mostrando las 3 líneas alrededor de la línea activa) con botón `▾ Ver 12 líneas` / `▴ Solo línea activa` para que la flor y el código se vean siempre al mismo tiempo.
   - **Traductor Línea por Línea (`Nota:`)** y **Python Real en el Navegador (`Ejecutar Python Real`)** mediante Pyodide (`opencv-python` + `numpy` en WebAssembly).
 - **Cajón Inferior con Pestañas en Móvil (`Escena` | `Ajustes` | `Código`)**:
   - En móvil y tablet los ajustes de `cv2.Sobel` y el código se abren como un panel inferior deslizable de media altura para ajustar parámetros mientras la flor ASCII sigue visible arriba.
-- **Accesibilidad y Primera Visita**: Guía rápida de 3 gestos en la primera visita y soporte completo para `prefers-reduced-motion`.
+- **Accesibilidad y Primera Visita**: Guía rápida de gestos y atajos en la primera visita, línea de tiempo manejable con teclado (`role="slider"`) y soporte completo para `prefers-reduced-motion`.
 
 ### Ejecutar y probar en local
 
