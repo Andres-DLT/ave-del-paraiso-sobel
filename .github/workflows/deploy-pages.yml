@@ -23,8 +23,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Con pip en un entorno virtual, no con apt: un repositorio de terceros que trae la imagen
+      # del runner puede romper `apt-get update`. OpenCV headless no necesita librerías gráficas.
       - name: Dependencias de Python para las pruebas de paridad JS-Python
-        run: sudo apt-get update && sudo apt-get install -y python3-opencv python3-numpy
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --disable-pip-version-check "opencv-python-headless>=4.8.0" "numpy>=1.24.0"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/venv/bin/python" -c "import cv2, numpy; print('OpenCV', cv2.__version__, '· NumPy', numpy.__version__)"
       - run: npm ci
       - run: npm test
       - run: npm run build
