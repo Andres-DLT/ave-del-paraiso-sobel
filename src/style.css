@@ -1431,6 +1431,125 @@ body:not(.is-immersive) .sobel-split-stage .story-player:has(:focus-visible) {
   opacity: 1 !important;
 }
 
+/* CÁMARA EN VIVO: botón rojo de grabación, indicador EN VIVO sobre el lienzo y botón en Fuente */
+.tool-btn.tool-camera.active,
+.tool-btn.tool-camera[aria-pressed='true'] {
+  color: hsl(352, 95%, 68%);
+  filter: drop-shadow(0 0 6px hsla(352, 95%, 60%, 0.85));
+}
+
+.tool-btn.is-busy,
+.source-btn.is-busy {
+  pointer-events: none;
+  animation: busy-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes busy-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.live-badge {
+  position: absolute;
+  z-index: 6;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 9px;
+  line-height: 1;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: hsla(222, 40%, 6%, 0.7);
+  border: 1px solid hsla(352, 90%, 62%, 0.55);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.live-badge[hidden] {
+  display: none;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: hsl(352, 95%, 58%);
+  box-shadow: 0 0 8px hsla(352, 95%, 58%, 0.9);
+  animation: live-blink 1.4s ease-in-out infinite;
+}
+
+.live-badge.is-paused .live-dot {
+  animation: none;
+  background: var(--text-muted);
+  box-shadow: none;
+}
+
+@keyframes live-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.live-btn {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: hsla(220, 30%, 60%, 0.16);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.live-btn:hover {
+  background: hsla(220, 30%, 70%, 0.3);
+}
+
+.live-btn[hidden] {
+  display: none;
+}
+
+.live-btn .ui-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.source-btn-camera {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.source-btn-camera .ui-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.source-btn-camera.active {
+  background: hsla(352, 90%, 60%, 0.14);
+  border-color: hsl(352, 90%, 62%);
+}
+
+.source-note {
+  margin: 0 0 8px;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
 /* MODO INMERSIVO: solo la flor, la barra flotante y el reproductor a pantalla completa */
 body.is-immersive {
   overflow: hidden;

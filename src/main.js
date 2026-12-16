@@ -1,5 +1,6 @@
 import { exportVerticalGif, exportVerticalWebm } from './exporter.js';
 import { computeSobelGridWithPyodide, isPyodideReady } from './pyodideRunner.js';
+import { createLiveCamera, describeCameraError, isCameraSupported } from './camera.js';
 import {
   CHAR_RAMPS,
   KERNEL_PRESETS,
@@ -33,7 +34,15 @@ const ICONS = {
   ),
   text: svgIcon('<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', { fill: false }),
   expand: svgIcon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', { fill: false }),
-  collapse: svgIcon('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', { fill: false })
+  collapse: svgIcon('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', { fill: false }),
+  camera: svgIcon(
+    '<path d="M3.5 8.5a2 2 0 0 1 2-2h2.2l1.4-2h5.8l1.4 2h2.2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/>',
+    { fill: false }
+  ),
+  switchCamera: svgIcon('<path d="M4 12a8 8 0 0 1 13.7-5.6M20 12a8 8 0 0 1-13.7 5.6"/><path d="M18 3v4h-4M6 21v-4h4"/>', {
+    fill: false
+  }),
+  close: svgIcon('<path d="M6 6l12 12M18 6L6 18"/>', { fill: false })
 };
 
 const STORY_ACTS = [
@@ -106,8 +115,37 @@ const CHOREO_CAPTIONS = {
     subtitle: 'Los anillos iluminan los contornos (/ | \\ -) para que se vea qué celdas son borde y cuáles relleno.'
   }
 };
+// Con la cámara en vivo los subtítulos hablan de tu imagen en vez de la flor
+const CAMERA_CAPTIONS = {
+  'story-1': {
+    title: 'Empezamos con tu cámara en vivo: cada cuadro es una foto real',
+    subtitle: 'La cortina recorre la imagen de tu cámara y cv2.Sobel la mide píxel a píxel, solo en tu navegador.'
+  },
+  'story-2': {
+    subtitle: 'Donde la luz salta horizontalmente (el contorno de tu cara, el marco de una puerta), Sobel dibuja barras "|".'
+  },
+  'story-3': {
+    subtitle: 'Donde la luz salta verticalmente (cejas, boca, el borde de una mesa), Sobel dibuja guiones "-".'
+  },
+  'story-4': {
+    title: 'Combinamos Gx y Gy para obtener el ángulo exacto θ° de cada borde (→ ↗ ↑ ↖)',
+    subtitle: 'El ángulo del borde elige el carácter que sigue la curva de tu silueta: |  /  -  \\.'
+  },
+  'story-5': {
+    title: 'Relleno de luz + color 24-bit de tu cámara, en vivo',
+    subtitle: 'Muévete frente a la cámara; toca o mueve el cursor para empujar los caracteres con viento o lanzar ondas.'
+  },
+  bloom: {
+    title: 'Polen ASCII flotando sobre tu imagen en vivo',
+    subtitle: 'Mueve el cursor para soplar viento sobre los caracteres; haz clic para lanzar una onda vectorial.'
+  },
+  curtain: {
+    title: 'Izquierda: tu cámara · Derecha: lo que ve cv2.Sobel. Arrastra el asa ↔'
+  }
+};
+
 const state = {
-  sourceType: 'photo', // 'photo' | 'procedural' | 'upload'
+  sourceType: 'photo', // 'photo' | 'procedural' | 'upload' | 'camera'
   viewMode: 'combined', // 'combined' | 'edges' | 'vectors' | 'magnitude'
   renderTarget: 'canvas', // 'canvas' | 'pre'
   verticalFraming: false,
@@ -379,6 +417,9 @@ function buildShellHTML() {
               <span class="float-divider" aria-hidden="true"></span>
 
               <div class="stage-tools" role="group" aria-label="Herramientas del escenario">
+                <button type="button" class="tool-btn tool-camera" id="btn-toggle-camera" aria-pressed="false" aria-label="Cámara en vivo" title="Cámara en vivo: tú en arte ASCII con cv2.Sobel">
+                  ${ICONS.camera}
+                </button>
                 <button type="button" class="tool-btn" id="btn-trigger-shockwave" aria-label="Onda: lanzar onda de choque vectorial" title="Lanzar onda de choque vectorial">
                   ${ICONS.wave}
                 </button>
@@ -402,6 +443,16 @@ function buildShellHTML() {
                 aria-label="Arte ASCII direccional vivo de la flor Ave del Paraíso generado con cv2.Sobel"
               ></canvas>
               <canvas class="ascii-glow" id="ascii-glow" aria-hidden="true"></canvas>
+              <div class="live-badge" id="live-camera-badge" hidden>
+                <span class="live-dot" aria-hidden="true"></span>
+                <span class="live-label">En vivo</span>
+                <button type="button" class="live-btn" id="btn-camera-switch" hidden aria-label="Cambiar de cámara" title="Cambiar de cámara">
+                  ${ICONS.switchCamera}
+                </button>
+                <button type="button" class="live-btn" id="btn-camera-stop" aria-label="Apagar la cámara" title="Apagar la cámara y volver a la flor">
+                  ${ICONS.close}
+                </button>
+              </div>
             </div>
             <div class="sr-only" id="ascii-sr-summary" aria-live="polite"></div>
             <pre class="ascii-pre-selectable" id="ascii-pre" hidden></pre>
@@ -447,7 +498,7 @@ function buildShellHTML() {
 
             <div class="reference-pip" id="reference-pip" title="Haz clic para ampliar/reducir la foto original">
               <div class="reference-pip-header">
-                <span>Foto Original</span>
+                <span id="pip-title">Foto Original</span>
                 <span id="pip-toggle-label">+/-</span>
               </div>
               <canvas id="pip-canvas" aria-label="Miniatura de la imagen de referencia original"></canvas>
@@ -572,7 +623,11 @@ function buildShellHTML() {
               <button type="button" class="source-btn" data-source="procedural" id="btn-src-procedural">
                 Flor Cinética 2D
               </button>
+              <button type="button" class="source-btn source-btn-camera" data-source="camera" id="btn-src-camera">
+                ${ICONS.camera}<span>Cámara en vivo</span>
+              </button>
             </div>
+            <p class="source-note" id="camera-privacy-note">La cámara se procesa solo en tu navegador: no se graba ni se envía nada.</p>
             <label class="upload-label" for="input-upload-image">
               <span>Subir otra flor / imagen...</span>
               <input type="file" id="input-upload-image" accept="image/*" hidden />
@@ -749,8 +804,14 @@ function getLivePythonLines() {
       num: '02',
       stage: 'input',
       badge: 'foto real',
-      explain: 'Cargamos la fotografía real de la flor Ave del Paraíso (o el modelo cinético 2D).',
-      html: `img = cv2.<span class="tok-fn">imread</span>(<span class="tok-str">${imgName}</span>)  <span class="tok-cmt"># Strelitzia reginae</span>`
+      explain:
+        state.sourceType === 'camera'
+          ? 'Leemos un cuadro en vivo de tu cámara (cv2.VideoCapture). Se procesa solo en tu navegador.'
+          : 'Cargamos la fotografía real de la flor Ave del Paraíso (o el modelo cinético 2D).',
+      html:
+        state.sourceType === 'camera'
+          ? `ok, img = cv2.<span class="tok-fn">VideoCapture</span>(<span class="tok-num">0</span>).<span class="tok-fn">read</span>()  <span class="tok-cmt"># tu cámara en vivo</span>`
+          : `img = cv2.<span class="tok-fn">imread</span>(<span class="tok-str">${imgName}</span>)  <span class="tok-cmt"># Strelitzia reginae</span>`
     },
     {
       num: '03',
@@ -886,14 +947,16 @@ function updateStoryBannerUI() {
   }
 
   const captionKey = isStory ? `story-${state.storyAct}` : state.choreography;
-  if (captionKey === lastStoryActRendered) return;
-  lastStoryActRendered = captionKey;
+  const isCamera = state.sourceType === 'camera';
+  if (`${captionKey}|${isCamera}` === lastStoryActRendered) return;
+  lastStoryActRendered = `${captionKey}|${isCamera}`;
 
   for (let i = 1; i <= 5; i++) {
     document.getElementById(`chapter-label-${i}`)?.classList.toggle('active', isStory && i === state.storyAct);
   }
 
-  const caption = isStory ? actObj : CHOREO_CAPTIONS[state.choreography] || actObj;
+  const baseCaption = isStory ? actObj : CHOREO_CAPTIONS[state.choreography] || actObj;
+  const caption = isCamera ? { ...baseCaption, ...(CAMERA_CAPTIONS[captionKey] || {}) } : baseCaption;
   const badgeEl = document.getElementById('story-banner-badge');
   const titleEl = document.getElementById('story-banner-title');
   const subEl = document.getElementById('story-banner-subtitle');
@@ -1328,7 +1391,7 @@ function drawAsciiGridToCanvas() {
       ctx.lineWidth = 1;
       ctx.strokeRect(splitX - 78, padY + 10, 70, 22);
       ctx.fillStyle = '#fde047';
-      ctx.fillText('FOTO HD', splitX - 68, padY + 21);
+      ctx.fillText(state.sourceType === 'camera' ? 'CÁMARA' : 'FOTO HD', splitX - 68, padY + 21);
     }
     if (splitX < padX + innerW - 125) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
@@ -1590,10 +1653,12 @@ function updateHoverHud(cellInfo) {
 // Parámetros de deformación (brisa, floración, viento) con los que se muestrea la fuente.
 // La foto HD de la cortina se dibuja con los mismos para quedar alineada con el ASCII.
 function buildWarpOptions(breezePhaseOverride, bloomFactorOverride) {
-  const isProcedural = state.sourceType === 'procedural';
+  // La flor cinética ya se dibuja con su propio movimiento y la cámara no se deforma con la brisa
+  // (solo el viento del cursor la empuja)
+  const ownMotion = state.sourceType === 'procedural' || state.sourceType === 'camera';
   return {
-    breezePhase: isProcedural ? null : breezePhaseOverride,
-    bloomFactor: isProcedural ? 1.0 : bloomFactorOverride,
+    breezePhase: ownMotion ? null : breezePhaseOverride,
+    bloomFactor: ownMotion ? 1.0 : bloomFactorOverride,
     pointerWind: state.pointerWind.active ? { ...state.pointerWind } : null
   };
 }
@@ -1664,9 +1729,13 @@ function recomputeAndRender(breezePhaseOverride = null, bloomFactorOverride = 1.
 function renderPipPreview() {
   const pipCanvas = document.getElementById('pip-canvas');
   if (!pipCanvas || !state.sourceCanvas) return;
-  if (pipCanvas.width !== state.sourceCanvas.width) pipCanvas.width = state.sourceCanvas.width;
-  if (pipCanvas.height !== state.sourceCanvas.height) pipCanvas.height = state.sourceCanvas.height;
-  pipCanvas.getContext('2d').drawImage(state.sourceCanvas, 0, 0);
+  // La cámara se actualiza muchas veces por segundo: su miniatura se dibuja a 240 px de ancho
+  const scale = state.sourceType === 'camera' ? Math.min(1, 240 / state.sourceCanvas.width) : 1;
+  const w = Math.max(1, Math.round(state.sourceCanvas.width * scale));
+  const h = Math.max(1, Math.round(state.sourceCanvas.height * scale));
+  if (pipCanvas.width !== w) pipCanvas.width = w;
+  if (pipCanvas.height !== h) pipCanvas.height = h;
+  pipCanvas.getContext('2d').drawImage(state.sourceCanvas, 0, 0, w, h);
 }
 
 function updateParticlesAndShockwaves() {
@@ -1754,6 +1823,7 @@ function startAnimationLoop() {
       }
 
       updateParticlesAndShockwaves();
+      if (state.sourceType === 'camera') pullCameraFrame();
       recomputeAndRender(state.phase, state.bloomFactor);
       animFrameId = requestAnimationFrame(tick);
     } else if (state.shockwaves.length > 0) {
@@ -1836,6 +1906,7 @@ function setMotionPlaying(playing) {
     motionBtn.setAttribute('aria-pressed', String(playing));
     motionBtn.textContent = playing ? 'Flor Viva' : 'Flor en pausa';
   }
+  syncCameraUI();
 }
 
 function setChoreography(choreoKey) {
@@ -1919,6 +1990,7 @@ function loadPhotoPreset(autoStart = !prefersReducedMotion()) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => {
+    releaseCamera();
     state.sourceType = 'photo';
     state.sourceCanvas = extractCroppedImageCanvas(img);
     state.sourceVersion++;
@@ -1936,6 +2008,7 @@ function loadPhotoPreset(autoStart = !prefersReducedMotion()) {
 }
 
 function loadProceduralPreset(autoStart = !prefersReducedMotion()) {
+  releaseCamera();
   state.sourceType = 'procedural';
   if (!proceduralRawCanvas) proceduralRawCanvas = document.createElement('canvas');
   if (!proceduralCroppedCanvas) proceduralCroppedCanvas = document.createElement('canvas');
@@ -1948,6 +2021,107 @@ function loadProceduralPreset(autoStart = !prefersReducedMotion()) {
     state.motionPlaying = true;
     setChoreography('bloom');
   }
+}
+
+// --- Cámara en vivo --------------------------------------------------------------------------------
+// La cámara es una fuente más: cada cuadro nuevo se copia a un lienzo que pasa por el mismo cv2.Sobel.
+let liveCamera = null;
+let cameraStarting = false;
+let cameraFrameCount = 0;
+
+async function startCameraSource() {
+  if (cameraStarting || (state.sourceType === 'camera' && liveCamera?.active)) return;
+  if (!isCameraSupported()) {
+    showToast(describeCameraError({ name: 'NotSupportedError' }), 4800);
+    return;
+  }
+  cameraStarting = true;
+  syncCameraUI();
+  try {
+    if (!liveCamera) {
+      liveCamera = createLiveCamera({
+        onEnded: () => {
+          if (state.sourceType !== 'camera') return;
+          showToast('La cámara se desconectó: volvemos a la flor', 3600);
+          stopCameraSource();
+        }
+      });
+    }
+    await liveCamera.start();
+  } catch (err) {
+    cameraStarting = false;
+    liveCamera?.stop();
+    syncCameraUI();
+    showToast(describeCameraError(err), 5200);
+    return;
+  }
+
+  cameraStarting = false;
+  state.sourceType = 'camera';
+  state.sourceCanvas = liveCamera.canvas;
+  state.sourceVersion++;
+  cameraFrameCount = 0;
+  lastStoryBannerSig = '';
+  document
+    .querySelectorAll('[data-source]')
+    .forEach(b => b.classList.toggle('active', b.getAttribute('data-source') === 'camera'));
+  syncCameraUI();
+  renderPipPreview();
+  flashCodeStages(['input']);
+  // La cortina recorre tu imagen: de un lado la cámara, del otro lo que ve cv2.Sobel
+  setChoreography('curtain');
+  showToast('Cámara en vivo: se procesa solo en tu navegador. Arrastra el asa ↔ para comparar.', 4200);
+}
+
+// Apaga la cámara sin cambiar de fuente (lo usan las demás fuentes al cargarse)
+function releaseCamera() {
+  if (!liveCamera?.active) return;
+  liveCamera.stop();
+  lastStoryBannerSig = '';
+  syncCameraUI();
+}
+
+// Apaga la cámara y vuelve a la foto de la flor
+function stopCameraSource() {
+  releaseCamera();
+  document
+    .querySelectorAll('[data-source]')
+    .forEach(b => b.classList.toggle('active', b.getAttribute('data-source') === 'photo'));
+  loadPhotoPreset(true);
+}
+
+// Copia el cuadro más reciente de la cámara (si hay uno nuevo) a la fuente de cv2.Sobel
+function pullCameraFrame(force = false) {
+  if (!liveCamera?.active || !liveCamera.captureFrame(force)) return false;
+  state.sourceVersion++;
+  cameraFrameCount++;
+  if (force || cameraFrameCount % 3 === 0) renderPipPreview();
+  return true;
+}
+
+function syncCameraUI() {
+  const on = state.sourceType === 'camera' && Boolean(liveCamera?.active);
+  const toolBtn = document.getElementById('btn-toggle-camera');
+  if (toolBtn) {
+    toolBtn.classList.toggle('active', on);
+    toolBtn.classList.toggle('is-busy', cameraStarting);
+    toolBtn.setAttribute('aria-pressed', String(on));
+    toolBtn.setAttribute('aria-label', on ? 'Apagar la cámara' : 'Cámara en vivo');
+    toolBtn.title = on ? 'Apagar la cámara y volver a la flor' : 'Cámara en vivo: tú en arte ASCII con cv2.Sobel';
+  }
+  document.getElementById('btn-src-camera')?.classList.toggle('is-busy', cameraStarting);
+  const badge = document.getElementById('live-camera-badge');
+  if (badge) {
+    badge.hidden = !on;
+    badge.classList.toggle('is-paused', on && !state.motionPlaying);
+  }
+  const label = badge?.querySelector('.live-label');
+  if (label) label.textContent = state.motionPlaying ? 'En vivo' : 'En pausa';
+  const switchBtn = document.getElementById('btn-camera-switch');
+  if (switchBtn) switchBtn.hidden = !(on && liveCamera.canSwitch);
+  const pipTitle = document.getElementById('pip-title');
+  if (pipTitle) pipTitle.textContent = on ? 'Tu cámara' : 'Foto Original';
+  document.body.classList.toggle('is-live-camera', on);
 }
 
 function getFullStandalonePythonCode() {
@@ -2090,6 +2264,8 @@ async function handleExportMedia(kind) {
     showToast(`Generando ${label} con historia en 5 pasos... 0%`, 0);
     await exporterFn(
       (phase, bloom) => {
+        // Con la cámara, cada cuadro exportado toma la imagen más reciente: el video sale en vivo
+        if (state.sourceType === 'camera') pullCameraFrame(true);
         const frame = computeFrameForPhase(phase, bloom);
         const gridData = frame?.gridData || null;
         const refCanvas = getSampledReferenceCanvas() || state.sourceCanvas;
@@ -2508,12 +2684,36 @@ function bindEvents() {
   document.querySelectorAll('[data-source]').forEach(btn => {
     btn.addEventListener('click', () => {
       const src = btn.getAttribute('data-source');
+      if (src === 'camera') {
+        startCameraSource();
+        return;
+      }
       document.querySelectorAll('[data-source]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       if (src === 'photo') loadPhotoPreset(true);
       else loadProceduralPreset(true);
       flashCodeStages(['input']);
     });
+  });
+
+  // Cámara en vivo: botón de la barra flotante, indicador EN VIVO (cambiar / apagar) y pestaña oculta
+  document.getElementById('btn-toggle-camera')?.addEventListener('click', () => {
+    if (state.sourceType === 'camera' && liveCamera?.active) stopCameraSource();
+    else startCameraSource();
+  });
+  document.getElementById('btn-camera-stop')?.addEventListener('click', stopCameraSource);
+  document.getElementById('btn-camera-switch')?.addEventListener('click', async () => {
+    try {
+      await liveCamera?.switchCamera();
+      pullCameraFrame(true);
+      syncCameraUI();
+      showToast(liveCamera?.facing === 'environment' ? 'Cámara trasera' : 'Cámara frontal', 1600);
+    } catch (err) {
+      showToast(describeCameraError(err), 4200);
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (state.sourceType === 'camera' && liveCamera?.active) liveCamera.setPaused(document.hidden);
   });
 
   document.getElementById('input-upload-image')?.addEventListener('change', e => {
@@ -2523,6 +2723,7 @@ function bindEvents() {
     reader.onload = ev => {
       const img = new Image();
       img.onload = () => {
+        releaseCamera();
         state.sourceType = 'upload';
         document.querySelectorAll('[data-source]').forEach(b => b.classList.remove('active'));
         state.sourceCanvas = extractCroppedImageCanvas(img);
