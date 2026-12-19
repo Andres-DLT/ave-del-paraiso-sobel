@@ -1,5 +1,6 @@
 // Cámara en vivo como fuente de cv2.Sobel. Todo ocurre en el navegador: los cuadros se dibujan en un
 // lienzo local y ninguno se graba ni se envía a ningún servidor.
+import { L } from './studio/i18n.js';
 
 // La rejilla ASCII se ve mejor sin formatos extremos: el cuadro se recorta al centro entre 3:4 y 4:3.
 export const CAMERA_MIN_ASPECT = 3 / 4;
@@ -22,25 +23,34 @@ export function computeCameraCrop(videoW, videoH, minAspect = CAMERA_MIN_ASPECT,
   return { sx: Math.round((videoW - sw) / 2), sy: Math.round((videoH - sh) / 2), sw, sh };
 }
 
-/** Mensaje en español sencillo para cada error de getUserMedia. */
+/** Mensaje sencillo (en el idioma de la página) para cada error de getUserMedia. */
 export function describeCameraError(err) {
   const name = err?.name || '';
   if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return 'Permiso de cámara denegado. Puedes activarlo en los permisos del sitio de tu navegador.';
+    return L(
+      'Permiso de cámara denegado. Puedes activarlo en los permisos del sitio de tu navegador.',
+      'Camera permission denied. You can allow it in your browser’s site permissions.'
+    );
   }
   if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError') {
-    return 'No se encontró ninguna cámara en este dispositivo.';
+    return L('No se encontró ninguna cámara en este dispositivo.', 'No camera was found on this device.');
   }
   if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError') {
-    return 'La cámara está ocupada por otra aplicación. Ciérrala e inténtalo de nuevo.';
+    return L(
+      'La cámara está ocupada por otra aplicación. Ciérrala e inténtalo de nuevo.',
+      'The camera is in use by another app. Close it and try again.'
+    );
   }
   if (typeof window !== 'undefined' && window.isSecureContext === false) {
-    return 'La cámara solo funciona en páginas seguras (https).';
+    return L('La cámara solo funciona en páginas seguras (https).', 'The camera only works on secure pages (https).');
   }
   if (name === 'NotSupportedError' || name === 'TypeError') {
-    return 'Este navegador no permite usar la cámara en esta página.';
+    return L(
+      'Este navegador no permite usar la cámara en esta página.',
+      'This browser does not allow the camera on this page.'
+    );
   }
-  return `No se pudo abrir la cámara${err?.message ? `: ${err.message}` : '.'}`;
+  return `${L('No se pudo abrir la cámara', 'Could not open the camera')}${err?.message ? `: ${err.message}` : '.'}`;
 }
 
 /**

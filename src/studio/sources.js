@@ -8,6 +8,7 @@ import { prefersReducedMotion } from './preferences.js';
 import { renderPipPreview } from './renderer.js';
 import { state } from './state.js';
 import { invalidateStoryBanner, selectStoryAct, setChoreography } from './story.js';
+import { L } from './i18n.js';
 import { showToast } from './toast.js';
 
 export function loadPhotoPreset(autoStart = !prefersReducedMotion()) {
@@ -59,12 +60,24 @@ export function loadUploadedImage(file) {
       recomputeAndRender(state.phase, state.bloomFactor);
       selectStoryAct(1, true);
       flashCodeStages(['input']);
-      showToast('Imagen cargada: iniciando transformación cv2.Sobel en 5 pasos');
+      showToast(
+        L(
+          'Imagen cargada: iniciando transformación cv2.Sobel en 5 pasos',
+          'Image loaded: starting the 5-step cv2.Sobel transformation'
+        )
+      );
     };
-    img.onerror = () => showToast('No se pudo abrir esa imagen: prueba con un JPG, PNG o WebP', 4200);
+    img.onerror = () =>
+      showToast(
+        L(
+          'No se pudo abrir esa imagen: prueba con un JPG, PNG o WebP',
+          'Could not open that image: try a JPG, PNG or WebP'
+        ),
+        4200
+      );
     img.src = ev.target.result;
   };
-  reader.onerror = () => showToast('No se pudo leer el archivo', 3600);
+  reader.onerror = () => showToast(L('No se pudo leer el archivo', 'Could not read the file'), 3600);
   reader.readAsDataURL(file);
 }
 
@@ -87,7 +100,10 @@ export async function startCameraSource() {
       liveCamera = createLiveCamera({
         onEnded: () => {
           if (state.sourceType !== 'camera') return;
-          showToast('La cámara se desconectó: volvemos a la flor', 3600);
+          showToast(
+            L('La cámara se desconectó: volvemos a la flor', 'The camera disconnected: back to the flower'),
+            3600
+          );
           stopCameraSource();
         }
       });
@@ -115,7 +131,13 @@ export async function startCameraSource() {
   flashCodeStages(['input']);
   // La cortina recorre tu imagen: de un lado la cámara, del otro lo que ve cv2.Sobel
   setChoreography('curtain');
-  showToast('Cámara en vivo: se procesa solo en tu navegador. Arrastra el asa ↔ para comparar.', 4200);
+  showToast(
+    L(
+      'Cámara en vivo: se procesa solo en tu navegador. Arrastra el asa ↔ para comparar.',
+      'Live camera: processed only in your browser. Drag the handle ↔ to compare.'
+    ),
+    4200
+  );
 }
 
 // Apaga la cámara sin cambiar de fuente (lo usan las demás fuentes al cargarse)
@@ -151,8 +173,13 @@ export function syncCameraUI() {
     toolBtn.classList.toggle('active', on);
     toolBtn.classList.toggle('is-busy', cameraStarting);
     toolBtn.setAttribute('aria-pressed', String(on));
-    toolBtn.setAttribute('aria-label', on ? 'Apagar la cámara' : 'Cámara en vivo');
-    toolBtn.title = on ? 'Apagar la cámara y volver a la flor' : 'Cámara en vivo: tú en arte ASCII con cv2.Sobel';
+    toolBtn.setAttribute(
+      'aria-label',
+      on ? L('Apagar la cámara', 'Turn off the camera') : L('Cámara en vivo', 'Live camera')
+    );
+    toolBtn.title = on
+      ? L('Apagar la cámara y volver a la flor', 'Turn off the camera and go back to the flower')
+      : L('Cámara en vivo: tú en arte ASCII con cv2.Sobel', 'Live camera: you in ASCII art with cv2.Sobel');
   }
   document.getElementById('btn-src-camera')?.classList.toggle('is-busy', cameraStarting);
   const badge = document.getElementById('live-camera-badge');
@@ -161,11 +188,11 @@ export function syncCameraUI() {
     badge.classList.toggle('is-paused', on && !state.motionPlaying);
   }
   const label = badge?.querySelector('.live-label');
-  if (label) label.textContent = state.motionPlaying ? 'En vivo' : 'En pausa';
+  if (label) label.textContent = state.motionPlaying ? L('En vivo', 'Live') : L('En pausa', 'Paused');
   const switchBtn = document.getElementById('btn-camera-switch');
   if (switchBtn) switchBtn.hidden = !(on && liveCamera.canSwitch);
   const pipTitle = document.getElementById('pip-title');
-  if (pipTitle) pipTitle.textContent = on ? 'Tu cámara' : 'Foto Original';
+  if (pipTitle) pipTitle.textContent = on ? L('Tu cámara', 'Your camera') : L('Foto Original', 'Original Photo');
   document.body.classList.toggle('is-live-camera', on);
   // El ancho de la insignia cambia con "En vivo"/"En pausa" y con el botón de cambiar cámara
   measureLiveBadge();
@@ -183,7 +210,10 @@ export function bindCameraControls() {
       await liveCamera?.switchCamera();
       pullCameraFrame(true);
       syncCameraUI();
-      showToast(liveCamera?.facing === 'environment' ? 'Cámara trasera' : 'Cámara frontal', 1600);
+      showToast(
+        liveCamera?.facing === 'environment' ? L('Cámara trasera', 'Back camera') : L('Cámara frontal', 'Front camera'),
+        1600
+      );
     } catch (err) {
       showToast(describeCameraError(err), 4200);
     }

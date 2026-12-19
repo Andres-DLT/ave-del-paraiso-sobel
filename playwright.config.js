@@ -25,13 +25,15 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 900 },
+        // El estudio habla el idioma del navegador: las pruebas esperan el español salvo donde digan otra cosa
+        locale: 'es-ES',
         permissions: ['camera', 'clipboard-read', 'clipboard-write']
       }
     },
     {
       name: 'movil',
       testMatch: /movil\.spec\.js/,
-      use: { ...devices['Pixel 7'] }
+      use: { ...devices['Pixel 7'], locale: 'es-ES' }
     }
   ],
   webServer: {

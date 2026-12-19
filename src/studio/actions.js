@@ -8,6 +8,7 @@ import { drawAsciiGridToCanvas, drawReferencePhotoHD, renderSelectablePre } from
 import { buildCliArgs } from './pythonExport.js';
 import { pullCameraFrame } from './sources.js';
 import { state } from './state.js';
+import { L } from './i18n.js';
 import { showToast } from './toast.js';
 
 export async function handleRunPyodide() {
@@ -16,7 +17,9 @@ export async function handleRunPyodide() {
   state.pyodideBusy = true;
   if (btn) {
     btn.disabled = true;
-    btn.textContent = isPyodideReady() ? 'Ejecutando cv2.Sobel...' : 'Cargando Pyodide + OpenCV...';
+    btn.textContent = isPyodideReady()
+      ? L('Ejecutando cv2.Sobel...', 'Running cv2.Sobel...')
+      : L('Cargando Pyodide + OpenCV...', 'Loading Pyodide + OpenCV...');
   }
 
   try {
@@ -54,14 +57,20 @@ export async function handleRunPyodide() {
       renderSelectablePre();
     }
     flashCodeStages(['sobel_x', 'sobel_y', 'mag', 'angle', 'compose']);
-    showToast(`Ejecutado en Python real (Pyodide + OpenCV WASM) en ${pyGrid.elapsedMs} ms`, 3600);
+    showToast(
+      L(
+        `Ejecutado en Python real (Pyodide + OpenCV WASM) en ${pyGrid.elapsedMs} ms`,
+        `Ran in real Python (Pyodide + OpenCV WASM) in ${pyGrid.elapsedMs} ms`
+      ),
+      3600
+    );
   } catch (err) {
-    showToast(`Error en Pyodide: ${err.message || err}`, 4000);
+    showToast(`${L('Error en Pyodide', 'Pyodide error')}: ${err.message || err}`, 4000);
   } finally {
     state.pyodideBusy = false;
     if (btn) {
       btn.disabled = false;
-      btn.textContent = 'Ejecutar Python Real';
+      btn.textContent = L('Ejecutar Python Real', 'Run Real Python');
     }
   }
 }
@@ -76,7 +85,10 @@ export async function handleExportMedia(kind) {
   try {
     const exporterFn = kind === 'webm' ? exportVerticalWebm : exportVerticalGif;
     const label = kind === 'webm' ? 'WebM 9:16' : 'GIF 9:16';
-    showToast(`Generando ${label} con historia en 5 pasos... 0%`, 0);
+    showToast(
+      L(`Generando ${label} con historia en 5 pasos... 0%`, `Rendering ${label} with the 5-step story... 0%`),
+      0
+    );
     await exporterFn(
       (phase, bloom) => {
         // Con la cámara, cada cuadro exportado toma la imagen más reciente: el video sale en vivo
@@ -90,12 +102,12 @@ export async function handleExportMedia(kind) {
       },
       pct => {
         if (btn) btn.textContent = `${label} ${pct}%`;
-        showToast(`Exportando ${label}... ${pct}%`, 0);
+        showToast(`${L('Exportando', 'Exporting')} ${label}... ${pct}%`, 0);
       }
     );
-    showToast(`${label} descargado correctamente`, 3200);
+    showToast(L(`${label} descargado correctamente`, `${label} downloaded`), 3200);
   } catch (err) {
-    showToast(`Error al exportar: ${err.message || err}`, 4000);
+    showToast(`${L('Error al exportar', 'Export failed')}: ${err.message || err}`, 4000);
   } finally {
     state.exportBusy = false;
     if (btn) {
@@ -115,9 +127,9 @@ export async function handleExportPng() {
       credit: 'andres-dlt.github.io/ave-del-paraiso-sobel',
       filename: `ave-del-paraiso-sobel-${state.viewMode}-${state.cols}.png`
     });
-    showToast(`Imagen PNG descargada (${width}×${height})`, 3200);
+    showToast(L(`Imagen PNG descargada (${width}×${height})`, `PNG image downloaded (${width}×${height})`), 3200);
   } catch (err) {
-    showToast(`Error al exportar: ${err.message || err}`, 4000);
+    showToast(`${L('Error al exportar', 'Export failed')}: ${err.message || err}`, 4000);
   } finally {
     state.exportBusy = false;
   }
@@ -130,6 +142,12 @@ export async function copyText(text, okMessage) {
     await navigator.clipboard.writeText(text);
     showToast(okMessage);
   } catch {
-    showToast('El navegador no dejó copiar al portapapeles: prueba de nuevo o revisa los permisos del sitio', 4200);
+    showToast(
+      L(
+        'El navegador no dejó copiar al portapapeles: prueba de nuevo o revisa los permisos del sitio',
+        'The browser did not allow copying to the clipboard: try again or check the site permissions'
+      ),
+      4200
+    );
   }
 }

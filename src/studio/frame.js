@@ -7,6 +7,7 @@ import {
   renderProceduralStrelitziaToCanvas
 } from '../sobelEngine.js';
 import { renderLiveCodeDock } from './codeDock.js';
+import { L } from './i18n.js';
 import { isCompactLayout } from './layout.js';
 import { drawAsciiGridToCanvas, renderPipPreview, renderSelectablePre } from './renderer.js';
 import { state } from './state.js';
@@ -37,7 +38,10 @@ export function updateStatsAndHud() {
   if (activeEl) activeEl.textContent = String(stats.activeCount);
 
   const preset = KERNEL_PRESETS[state.kernelKey] || KERNEL_PRESETS['3'];
-  const summaryText = `Flor Ave del Paraíso en arte ASCII vivo (${cols} columnas por ${rows} filas), operador ${preset.label}, ${stats.activeCount} celdas activas y ${stats.edgeRatio}% de bordes direccionales.`;
+  const summaryText = L(
+    `Flor Ave del Paraíso en arte ASCII vivo (${cols} columnas por ${rows} filas), operador ${preset.label}, ${stats.activeCount} celdas activas y ${stats.edgeRatio}% de bordes direccionales.`,
+    `Bird of Paradise flower in live ASCII art (${cols} columns by ${rows} rows), ${preset.label} operator, ${stats.activeCount} active cells and ${stats.edgeRatio}% directional edges.`
+  );
   const canvas = document.getElementById('ascii-canvas');
   if (canvas) canvas.setAttribute('aria-label', summaryText);
 }
