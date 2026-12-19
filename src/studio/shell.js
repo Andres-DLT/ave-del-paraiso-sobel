@@ -2,6 +2,8 @@
 import { CHAR_RAMPS } from '../sobelEngine.js';
 import { STORY_ACTS } from './content.js';
 import { ICONS } from './icons.js';
+import { buildCliArgs } from './pythonExport.js';
+import { state } from './state.js';
 
 export function buildShellHTML() {
   const app = document.getElementById('app');
@@ -303,7 +305,7 @@ export function buildShellHTML() {
             <div class="code-lines-container" id="live-code-lines"></div>
 
             <div class="cli-command-bar">
-              <code class="cli-prompt" id="live-cli-command">$ python3 ave_del_paraiso_sobel.py --width 88 --threshold 52 --ksize 3</code>
+              <code class="cli-prompt" id="live-cli-command">$ python3 ave_del_paraiso_sobel.py ${buildCliArgs(state)}</code>
               <button type="button" class="btn btn-sm" id="btn-copy-cli">Copiar CLI</button>
             </div>
           </div>
@@ -349,17 +351,17 @@ export function buildShellHTML() {
               <div class="control-item">
                 <div class="control-label">
                   <label for="slider-cols">Resolución Columnas (<code>WIDTH</code>)</label>
-                  <code id="val-cols">88 cols</code>
+                  <code id="val-cols">${state.cols} cols</code>
                 </div>
-                <input type="range" id="slider-cols" min="48" max="140" step="2" value="88" />
+                <input type="range" id="slider-cols" min="48" max="140" step="2" value="${state.cols}" />
               </div>
 
               <div class="control-item">
                 <div class="control-label">
                   <label for="slider-threshold">Umbral de Borde (<code>EDGE_THRESH</code>)</label>
-                  <code id="val-threshold">52</code>
+                  <code id="val-threshold">${state.edgeThreshold}</code>
                 </div>
-                <input type="range" id="slider-threshold" min="14" max="150" step="1" value="52" />
+                <input type="range" id="slider-threshold" min="14" max="150" step="1" value="${state.edgeThreshold}" />
               </div>
 
               <div class="control-item">
@@ -367,26 +369,33 @@ export function buildShellHTML() {
                   <label for="select-kernel">Operador Derivativo (<code>ksize</code>)</label>
                 </div>
                 <select class="select-input" id="select-kernel">
-                  <option value="3">cv2.Sobel (ksize=3) — Estándar 3×3</option>
-                  <option value="5">cv2.Sobel (ksize=5) — Suavizado 5×5 Real</option>
-                  <option value="scharr">cv2.Sobel (ksize=-1) — Filtro Scharr</option>
+                  ${[
+                    ['3', 'cv2.Sobel (ksize=3) — Estándar 3×3'],
+                    ['5', 'cv2.Sobel (ksize=5) — Suavizado 5×5 Real'],
+                    ['scharr', 'cv2.Sobel (ksize=-1) — Filtro Scharr']
+                  ]
+                    .map(
+                      ([k, label]) =>
+                        `<option value="${k}"${k === state.kernelKey ? ' selected' : ''}>${label}</option>`
+                    )
+                    .join('')}
                 </select>
               </div>
 
               <div class="control-item">
                 <div class="control-label">
                   <label for="slider-saturation">Saturación Botánica HSV</label>
-                  <code id="val-saturation">1.38×</code>
+                  <code id="val-saturation">${state.saturationBoost.toFixed(2)}×</code>
                 </div>
-                <input type="range" id="slider-saturation" min="0.5" max="2.2" step="0.02" value="1.38" />
+                <input type="range" id="slider-saturation" min="0.5" max="2.2" step="0.02" value="${state.saturationBoost}" />
               </div>
 
               <div class="control-item">
                 <div class="control-label">
                   <label for="slider-contrast">Contraste / Brillo</label>
-                  <code id="val-contrast">1.16×</code>
+                  <code id="val-contrast">${state.contrastBoost.toFixed(2)}×</code>
                 </div>
-                <input type="range" id="slider-contrast" min="0.7" max="1.8" step="0.02" value="1.16" />
+                <input type="range" id="slider-contrast" min="0.7" max="1.8" step="0.02" value="${state.contrastBoost}" />
               </div>
 
               <div class="control-item">
@@ -395,7 +404,7 @@ export function buildShellHTML() {
                 </div>
                 <select class="select-input" id="select-ramp">
                   ${Object.entries(CHAR_RAMPS)
-                    .map(([k, v]) => `<option value="${k}">${v.name}</option>`)
+                    .map(([k, v]) => `<option value="${k}"${k === state.rampKey ? ' selected' : ''}>${v.name}</option>`)
                     .join('')}
                 </select>
               </div>

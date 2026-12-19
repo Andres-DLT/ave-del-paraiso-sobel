@@ -1,19 +1,20 @@
 // Estado compartido del estudio: parámetros de cv2.Sobel, modo, historia, cortina y fuente.
+import { DEFAULT_PARAMS } from '../sobelEngine.js';
 
 export const state = {
   sourceType: 'photo', // 'photo' | 'procedural' | 'upload' | 'camera'
-  viewMode: 'combined', // 'combined' | 'edges' | 'vectors' | 'magnitude'
+  viewMode: DEFAULT_PARAMS.viewMode, // 'combined' | 'edges' | 'vectors' | 'magnitude'
   renderTarget: 'canvas', // 'canvas' | 'pre'
   verticalFraming: false,
   pipExpanded: false,
 
-  // cv2.Sobel & ASCII pipeline parameters
-  cols: 88,
-  edgeThreshold: 52,
-  kernelKey: '3',
-  saturationBoost: 1.38,
-  contrastBoost: 1.16,
-  rampKey: 'classic',
+  // Parámetros de cv2.Sobel y del arte ASCII (los mismos valores por defecto que el script de Python)
+  cols: DEFAULT_PARAMS.cols,
+  edgeThreshold: DEFAULT_PARAMS.edgeThreshold,
+  kernelKey: DEFAULT_PARAMS.kernelKey,
+  saturationBoost: DEFAULT_PARAMS.saturationBoost,
+  contrastBoost: DEFAULT_PARAMS.contrastBoost,
+  rampKey: DEFAULT_PARAMS.rampKey,
 
   // Choreography & Story state (Always alive by default!)
   choreography: 'story', // 'story' | 'bloom' | 'curtain' | 'pulse'

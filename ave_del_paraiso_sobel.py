@@ -42,6 +42,15 @@ CHAR_RAMPS = {
 # Tamaños de kernel válidos para cv2.Sobel: 3, 5 y -1 (cv2.FILTER_SCHARR)
 SOBEL_KSIZES = (3, 5, -1)
 
+# Valores por defecto del pipeline: los mismos que DEFAULT_PARAMS en src/sobelEngine.js
+# (tests/defaults.test.mjs comprueba que coinciden)
+DEFAULT_THRESHOLD = 52.0
+DEFAULT_KSIZE = 3
+DEFAULT_SATURATION = 1.38
+DEFAULT_CONTRAST = 1.16
+DEFAULT_RAMP = "classic"
+DEFAULT_MODE = "combined"
+
 # Parámetros compartidos del pipeline (deben coincidir con src/sobelEngine.js)
 BG_CUTOFF = 14
 CHAR_ASPECT = 0.5
@@ -256,11 +265,11 @@ def resize_for_ascii(img_bgr: np.ndarray, width: int, char_aspect: float = CHAR_
 
 def sobel_ascii_arrays_from_resized(
     resized_bgr: np.ndarray,
-    edge_threshold: float = 52.0,
-    ksize: int = 3,
-    saturation_boost: float = 1.35,
-    contrast_boost: float = 1.15,
-    mode: str = "combined",
+    edge_threshold: float = DEFAULT_THRESHOLD,
+    ksize: int = DEFAULT_KSIZE,
+    saturation_boost: float = DEFAULT_SATURATION,
+    contrast_boost: float = DEFAULT_CONTRAST,
+    mode: str = DEFAULT_MODE,
     ramp: str = DENSITY_RAMP,
     bg_cutoff: int = BG_CUTOFF,
 ) -> dict:
@@ -376,11 +385,11 @@ def sobel_ascii_arrays_from_resized(
 def compute_sobel_ascii_arrays(
     img_bgr: np.ndarray,
     width: int = 86,
-    edge_threshold: float = 52.0,
-    ksize: int = 3,
-    saturation_boost: float = 1.35,
-    contrast_boost: float = 1.15,
-    mode: str = "combined",
+    edge_threshold: float = DEFAULT_THRESHOLD,
+    ksize: int = DEFAULT_KSIZE,
+    saturation_boost: float = DEFAULT_SATURATION,
+    contrast_boost: float = DEFAULT_CONTRAST,
+    mode: str = DEFAULT_MODE,
     ramp: str = DENSITY_RAMP,
     char_aspect: float = CHAR_ASPECT,
     bg_cutoff: int = BG_CUTOFF,
@@ -416,11 +425,11 @@ def arrays_to_lines(chars: np.ndarray, rgb: np.ndarray) -> tuple[list[str], list
 def compute_sobel_ascii_frame(
     img_bgr: np.ndarray,
     width: int = 86,
-    edge_threshold: float = 52.0,
-    ksize: int = 3,
-    saturation_boost: float = 1.35,
-    contrast_boost: float = 1.15,
-    mode: str = "combined",
+    edge_threshold: float = DEFAULT_THRESHOLD,
+    ksize: int = DEFAULT_KSIZE,
+    saturation_boost: float = DEFAULT_SATURATION,
+    contrast_boost: float = DEFAULT_CONTRAST,
+    mode: str = DEFAULT_MODE,
     char_aspect: float = CHAR_ASPECT,
     bg_cutoff: int = BG_CUTOFF,
     ramp: str = DENSITY_RAMP,
@@ -689,34 +698,41 @@ def run_progressive_scan_animation(
         sys.stdout.flush()
 
 
-def main() -> None:
+def build_arg_parser() -> argparse.ArgumentParser:
+    """Opciones de la línea de comandos (el estudio web genera comandos que este parser entiende)."""
     parser = argparse.ArgumentParser(
         description="Arte ASCII direccional de la flor Ave del Paraíso con cv2.Sobel y código en vivo abajo"
     )
     parser.add_argument("--image", "-i", type=str, default=None, help="Ruta a una imagen personalizada")
     parser.add_argument("--width", "-w", type=int, default=0, help="Ancho en columnas ASCII (0 = auto según terminal)")
-    parser.add_argument("--threshold", "-t", type=float, default=52.0, help="Umbral de borde cv2.Sobel (10-180)")
+    parser.add_argument(
+        "--threshold", "-t", type=float, default=DEFAULT_THRESHOLD, help="Umbral de borde cv2.Sobel (10-180)"
+    )
     parser.add_argument(
         "--ksize",
         "-k",
         type=parse_ksize,
-        default=3,
+        default=DEFAULT_KSIZE,
         help="Tamaño del kernel cv2.Sobel: 3, 5 o -1 / scharr (cv2.FILTER_SCHARR)",
     )
-    parser.add_argument("--saturation", "-s", type=float, default=1.35, help="Multiplicador de saturación HSV")
-    parser.add_argument("--contrast", "-c", type=float, default=1.15, help="Multiplicador de contraste/brillo V")
+    parser.add_argument(
+        "--saturation", "-s", type=float, default=DEFAULT_SATURATION, help="Multiplicador de saturación HSV"
+    )
+    parser.add_argument(
+        "--contrast", "-c", type=float, default=DEFAULT_CONTRAST, help="Multiplicador de contraste/brillo V"
+    )
     parser.add_argument(
         "--ramp",
         "-r",
         choices=list(CHAR_RAMPS.keys()),
-        default="classic",
+        default=DEFAULT_RAMP,
         help="Rampa de densidad ASCII (classic, highContrast, botanical, blocks)",
     )
     parser.add_argument(
         "--mode",
         "-m",
         choices=["combined", "edges", "vectors", "magnitude"],
-        default="combined",
+        default=DEFAULT_MODE,
         help="Modo visual: combined (Sobel + densidad), edges (/ | \\ -), vectors (flechas ∇I), magnitude (|G|)",
     )
     parser.add_argument("--static", action="store_true", help="Imprime un único frame estático y termina")
@@ -727,8 +743,11 @@ def main() -> None:
     parser.add_argument(
         "--save-ans", type=str, default=None, help="Guardar arte ASCII con color ANSI en un archivo .ans"
     )
+    return parser
 
-    args = parser.parse_args()
+
+def main() -> None:
+    args = build_arg_parser().parse_args()
     ramp_str = resolve_ramp(args.ramp)
 
     term_cols, term_rows = shutil.get_terminal_size((96, 46))

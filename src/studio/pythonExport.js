@@ -1,10 +1,34 @@
-// Script de Python independiente con los parámetros actuales (menú Exportar → Script Python).
-import { CHAR_RAMPS, KERNEL_PRESETS } from '../sobelEngine.js';
-import { state } from './state.js';
+// Texto de Python que se copia desde el estudio: los argumentos para ave_del_paraiso_sobel.py y un
+// script independiente. Son funciones puras de los parámetros (sin DOM), así se prueban con Node.
+import { CHAR_RAMPS, DEFAULT_PARAMS, KERNEL_PRESETS } from '../sobelEngine.js';
 
-export function getFullStandalonePythonCode() {
-  const preset = KERNEL_PRESETS[state.kernelKey] || KERNEL_PRESETS['3'];
-  const rampStr = (CHAR_RAMPS[state.rampKey] || CHAR_RAMPS.classic).ramp;
+const sameValue = (a, b) => Math.abs(a - b) < 0.005;
+
+/**
+ * Argumentos del script de terminal que reproducen los parámetros del estudio. Siempre lleva
+ * --width y --threshold; los demás solo si cambian respecto a los valores por defecto del script.
+ */
+export function buildCliArgs({ cols, edgeThreshold, kernelKey, saturationBoost, contrastBoost, rampKey, viewMode }) {
+  const kFlag = kernelKey === '5' ? ' --ksize 5' : kernelKey === 'scharr' ? ' --ksize -1' : '';
+  const sFlag = sameValue(saturationBoost, DEFAULT_PARAMS.saturationBoost) ? '' : ` --saturation ${saturationBoost}`;
+  const cFlag = sameValue(contrastBoost, DEFAULT_PARAMS.contrastBoost) ? '' : ` --contrast ${contrastBoost}`;
+  const rFlag = rampKey !== DEFAULT_PARAMS.rampKey ? ` --ramp ${rampKey}` : '';
+  const mFlag = viewMode !== DEFAULT_PARAMS.viewMode ? ` --mode ${viewMode}` : '';
+  return `--width ${cols} --threshold ${edgeThreshold}${kFlag}${sFlag}${cFlag}${rFlag}${mFlag}`;
+}
+
+/** Script de Python independiente con los parámetros dados (menú Exportar → Script Python). */
+export function buildStandalonePythonScript({
+  cols,
+  edgeThreshold,
+  kernelKey,
+  saturationBoost,
+  contrastBoost,
+  rampKey,
+  viewMode
+}) {
+  const preset = KERNEL_PRESETS[kernelKey] || KERNEL_PRESETS['3'];
+  const rampStr = (CHAR_RAMPS[rampKey] || CHAR_RAMPS.classic).ramp;
 
   return `#!/usr/bin/env python3
 """
@@ -15,13 +39,13 @@ import sys
 import cv2
 import numpy as np
 
-WIDTH = ${state.cols}
-EDGE_THRESHOLD = ${state.edgeThreshold}
+WIDTH = ${cols}
+EDGE_THRESHOLD = ${edgeThreshold}
 SOBEL_KSIZE = ${preset.ksize}  # ${preset.label}
-SATURATION_BOOST = ${state.saturationBoost}
-CONTRAST_BOOST = ${state.contrastBoost}
+SATURATION_BOOST = ${saturationBoost}
+CONTRAST_BOOST = ${contrastBoost}
 DENSITY_RAMP = ${JSON.stringify(rampStr)}
-VIEW_MODE = ${JSON.stringify(state.viewMode)}
+VIEW_MODE = ${JSON.stringify(viewMode)}
 
 def render_strelitzia_sobel(image_path="public/ave-del-paraiso.jpg"):
     img = cv2.imread(image_path)

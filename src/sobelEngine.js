@@ -26,6 +26,18 @@ export const CHAR_RAMPS = {
   }
 };
 
+// Valores por defecto del pipeline: los mismos que DEFAULT_* en ave_del_paraiso_sobel.py
+// (tests/defaults.test.mjs comprueba que coinciden).
+export const DEFAULT_PARAMS = Object.freeze({
+  cols: 88,
+  edgeThreshold: 52,
+  kernelKey: '3',
+  saturationBoost: 1.38,
+  contrastBoost: 1.16,
+  rampKey: 'classic',
+  viewMode: 'combined'
+});
+
 export const KERNEL_PRESETS = {
   3: {
     label: 'cv2.Sobel (ksize=3)',
@@ -455,12 +467,12 @@ const GAUSSIAN_3X3 = [
  */
 export function computeSobelAsciiGridFromRgba(rgba, cols, rows, options = {}, reusePreproc = false) {
   const {
-    edgeThreshold = 52,
-    kernelKey = '3',
-    saturationBoost = 1.35,
-    contrastBoost = 1.15,
-    rampKey = 'classic',
-    viewMode = 'combined',
+    edgeThreshold = DEFAULT_PARAMS.edgeThreshold,
+    kernelKey = DEFAULT_PARAMS.kernelKey,
+    saturationBoost = DEFAULT_PARAMS.saturationBoost,
+    contrastBoost = DEFAULT_PARAMS.contrastBoost,
+    rampKey = DEFAULT_PARAMS.rampKey,
+    viewMode = DEFAULT_PARAMS.viewMode,
     bgCutoff = 14
   } = options;
 
@@ -825,9 +837,9 @@ export function drawWarpedSourceHD(ctx, sourceCanvas, destX, destY, destW, destH
  */
 export function computeSobelAsciiGrid(sourceCanvas, options = {}) {
   const {
-    cols = 88,
-    saturationBoost = 1.35,
-    contrastBoost = 1.15,
+    cols = DEFAULT_PARAMS.cols,
+    saturationBoost = DEFAULT_PARAMS.saturationBoost,
+    contrastBoost = DEFAULT_PARAMS.contrastBoost,
     breezePhase = null,
     bloomFactor = 1.0,
     pointerWind = null,

@@ -8,7 +8,7 @@ import { startAnimationLoop } from './loop.js';
 import { initPollenParticles, triggerRadialShockwave } from './particles.js';
 import { bindCanvasPointer } from './pointer.js';
 import { watchReducedMotion } from './preferences.js';
-import { getFullStandalonePythonCode } from './pythonExport.js';
+import { buildStandalonePythonScript } from './pythonExport.js';
 import { drawAsciiGridToCanvas } from './renderer.js';
 import {
   bindCameraControls,
@@ -305,7 +305,7 @@ export function bindEvents() {
   });
 
   document.getElementById('btn-copy-python')?.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(getFullStandalonePythonCode());
+    await navigator.clipboard.writeText(buildStandalonePythonScript(state));
     showToast('Script Python cv2.Sobel copiado con tus parámetros actuales');
   });
 

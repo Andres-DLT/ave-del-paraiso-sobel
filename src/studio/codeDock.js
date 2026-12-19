@@ -1,6 +1,7 @@
 // Panel de código en vivo: las 12 líneas de Python sincronizadas con la flor, la nota en español,
 // el comando de terminal y las matrices del kernel de cv2.Sobel.
 import { CHAR_RAMPS, KERNEL_PRESETS } from '../sobelEngine.js';
+import { buildCliArgs } from './pythonExport.js';
 import { state } from './state.js';
 
 let lastCodeDockSig = '';
@@ -139,14 +140,6 @@ export function getLivePythonLines() {
   ];
 }
 
-export function buildCliCommandText() {
-  const kFlag = state.kernelKey === '5' ? ' --ksize 5' : state.kernelKey === 'scharr' ? ' --ksize -1' : '';
-  const cFlag = Math.abs(state.contrastBoost - 1.15) > 0.005 ? ` --contrast ${state.contrastBoost}` : '';
-  const rFlag = state.rampKey !== 'classic' ? ` --ramp ${state.rampKey}` : '';
-  const mFlag = state.viewMode !== 'combined' ? ` --mode ${state.viewMode}` : '';
-  return `--width ${state.cols} --threshold ${state.edgeThreshold}${kFlag} --saturation ${state.saturationBoost}${cFlag}${rFlag}${mFlag}`;
-}
-
 export function renderLiveCodeDock(force = false) {
   const container = document.getElementById('live-code-lines');
   if (!container) return;
@@ -188,7 +181,7 @@ export function renderLiveCodeDock(force = false) {
 
   const cliEl = document.getElementById('live-cli-command');
   if (cliEl) {
-    cliEl.innerHTML = `$ python3 ave_del_paraiso_sobel.py <span>${buildCliCommandText()}</span>`;
+    cliEl.innerHTML = `$ python3 ave_del_paraiso_sobel.py <span>${buildCliArgs(state)}</span>`;
   }
 }
 
