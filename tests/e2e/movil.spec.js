@@ -63,3 +63,17 @@ test.describe('en inglés, en un teléfono angosto', () => {
     sinErrores();
   });
 });
+
+test('el zoom cabe en la barra del escenario y acerca la flor', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const zoom = page.locator('#btn-zoom');
+  await expect(zoom).toBeInViewport({ ratio: 1 });
+  const barra = await page.locator('#stage-control-bar').boundingBox();
+  await zoom.tap();
+  await expect(zoom).toHaveAttribute('aria-label', 'Zoom 2×');
+  await page.locator('#ascii-canvas').tap({ position: { x: 60, y: 80 } });
+  await esperarFlorDibujada(page);
+  // El botón nuevo no hace crecer la barra
+  expect((await page.locator('#stage-control-bar').boundingBox()).height).toBe(barra.height);
+  sinErrores();
+});

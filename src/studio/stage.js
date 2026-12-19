@@ -14,6 +14,7 @@ import {
 import { drawAsciiGridToCanvas, renderSelectablePre } from './renderer.js';
 import { scheduleAddressBarSync } from './shareLink.js';
 import { state } from './state.js';
+import { clampZoom } from './zoom.js';
 
 const STAGE_IDLE_MS = 2600;
 
@@ -122,6 +123,30 @@ export function setNeonGlow(on) {
   }
   document.getElementById('ascii-viewport-wrapper')?.classList.toggle('neon-on', on);
   if (!isAnimating()) drawAsciiGridToCanvas();
+}
+
+// --- Zoom del escenario ---------------------------------------------------------------------------
+// Acerca la flor dentro del mismo lienzo (1×, 2×, 3×). `focus` (0..1) elige qué parte se ve; si no
+// se da, se conserva la anterior. Al volver a 1× el foco regresa al centro.
+export function setZoom(level, focus = null) {
+  const zoom = clampZoom(level);
+  if (zoom === state.zoom && !focus) return;
+  state.zoom = zoom;
+  if (focus) state.zoomFocus = { x: focus.x, y: focus.y };
+  if (zoom === 1) state.zoomFocus = { x: 0.5, y: 0.5 };
+  syncZoomButton();
+  if (state.renderTarget === 'canvas' && !isAnimating()) drawAsciiGridToCanvas();
+}
+
+export function syncZoomButton() {
+  const btn = document.getElementById('btn-zoom');
+  if (!btn) return;
+  const zoomed = state.zoom > 1;
+  btn.classList.toggle('active', zoomed);
+  btn.setAttribute('aria-pressed', String(zoomed));
+  btn.setAttribute('aria-label', `${L('Zoom', 'Zoom')} ${state.zoom}×`);
+  const level = btn.querySelector('.zoom-level');
+  if (level) level.textContent = zoomed ? `${state.zoom}×` : '';
 }
 
 // --- Modo inmersivo (pantalla completa solo con la flor) ------------------------------------------

@@ -29,7 +29,12 @@ export function updateGlowLayer(canvas, splitX, dpr, charW) {
   if (glow.width !== gw) glow.width = gw;
   if (glow.height !== gh) glow.height = gh;
 
-  const blurCss = Math.max(3, Math.min(10, charW * 1.2));
+  // Con caracteres pequeños (muchas columnas o pantalla chica) el halo se achica y se atenúa para no
+  // tapar las letras; desde 5 px de ancho brilla como siempre.
+  const small = Math.min(1, Math.max(0, (charW - 3) / 2));
+  const blurCss = charW >= 5 ? Math.min(10, charW * 1.2) : Math.max(1.5, charW * 1.2 * (0.7 + 0.3 * small));
+  const opacity = charW >= 5 ? '' : (0.6 + 0.4 * small).toFixed(2);
+  if (glow.style.opacity !== opacity) glow.style.opacity = opacity;
   if (glowFilterSupported) {
     const blurPx = Math.max(0.6, blurCss * dpr * scale * 0.8);
     gctx.filter = `blur(${blurPx.toFixed(2)}px) brightness(2.5) saturate(1.7)`;

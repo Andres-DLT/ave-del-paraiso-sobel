@@ -51,6 +51,8 @@ export const state = {
   mobileTab: 'escena', // 'escena' | 'ajustes' | 'codigo'
   immersive: false, // pantalla completa solo con la flor
   neonGlow: true, // resplandor neón sobre los caracteres
+  zoom: 1, // 1 | 2 | 3: acerca la flor dentro del mismo lienzo
+  zoomFocus: { x: 0.5, y: 0.5 }, // qué parte de la flor se ve con zoom (0..1), sigue al cursor
   lastPointer: null, // { clientX, clientY, isTouch }
   curtainHintSeen: false,
 

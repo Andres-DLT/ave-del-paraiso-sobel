@@ -157,6 +157,9 @@ export function buildShellHTML() {
                 <button type="button" class="tool-btn" id="btn-toggle-neon" aria-pressed="true" aria-label="${L('Brillo neón', 'Neon glow')}" title="${L('Brillo neón en los caracteres (N)', 'Neon glow on the characters (N)')}">
                   ${ICONS.neon}
                 </button>
+                <button type="button" class="tool-btn tool-zoom" id="btn-zoom" aria-pressed="false" aria-label="${L('Zoom', 'Zoom')} 1×" title="${L('Acercar la flor: 1× → 2× → 3× (teclas + y −, 0 para volver; Ctrl + rueda)', 'Zoom into the flower: 1× → 2× → 3× (+ and − keys, 0 to reset; Ctrl + wheel)')}">
+                  ${ICONS.zoom}<span class="zoom-level" aria-hidden="true"></span>
+                </button>
                 <button type="button" class="tool-btn" id="btn-toggle-selectable" aria-pressed="false" aria-label="${L('Seleccionar texto', 'Select text')}" title="${L('Ver el arte como texto seleccionable', 'Show the art as selectable text')}">
                   ${ICONS.text}
                 </button>
@@ -223,7 +226,7 @@ export function buildShellHTML() {
               <div class="coach-row"><span class="coach-ico">1.</span> <span>${L('Pasa el cursor <em>(o toca)</em> la flor: lupa Rayos X + viento', 'Hover <em>(or tap)</em> the flower: X-ray lens + wind')}</span></div>
               <div class="coach-row"><span class="coach-ico">2.</span> <span>${L('Clic en un pétalo = onda vectorial', 'Click a petal = vector wave')}</span></div>
               <div class="coach-row"><span class="coach-ico">3.</span> <span>${L('Arrastra la línea de tiempo para recorrer los 5 pasos', 'Drag the timeline to go through the 5 steps')}</span></div>
-              <div class="coach-row coach-row-keys"><span class="coach-ico">4.</span> <span>${L('Tecla F = pantalla completa · Espacio = pausa', 'F key = full screen · Space = pause')}</span></div>
+              <div class="coach-row coach-row-keys"><span class="coach-ico">4.</span> <span>${L('Tecla F = pantalla completa · Espacio = pausa · + / − = zoom', 'F key = full screen · Space = pause · + / − = zoom')}</span></div>
               <button type="button" class="btn btn-sm" id="btn-coach-dismiss">${L('Entendido', 'Got it')}</button>
             </div>
 
