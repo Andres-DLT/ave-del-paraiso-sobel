@@ -11,6 +11,7 @@ import {
   safeStorageSet
 } from './preferences.js';
 import { drawAsciiGridToCanvas, renderSelectablePre } from './renderer.js';
+import { scheduleAddressBarSync } from './shareLink.js';
 import { state } from './state.js';
 
 const STAGE_IDLE_MS = 2600;
@@ -23,6 +24,7 @@ export function setViewMode(mode) {
     btn.setAttribute('aria-pressed', String(active));
   });
   recomputeAndRender(state.motionPlaying ? state.phase : null, state.bloomFactor);
+  scheduleAddressBarSync(state);
 }
 
 export function toggleSelectableMode(forcePre) {

@@ -7,8 +7,9 @@ import { expect } from '@playwright/test';
  * - `guiaVista` (por defecto true): marca la guía de primera visita como ya vista para que no
  *   tape los botones del escenario.
  * - `movimientoReducido`: emula prefers-reduced-motion, así la historia no arranca sola.
+ * - `ruta`: la dirección que se abre, p. ej. './?width=96' para un enlace con ajustes.
  */
-export async function abrirEstudio(page, { guiaVista = true, movimientoReducido = false } = {}) {
+export async function abrirEstudio(page, { guiaVista = true, movimientoReducido = false, ruta = './' } = {}) {
   const errores = [];
   page.on('pageerror', err => errores.push(`pageerror: ${err.message}`));
   page.on('console', msg => {
@@ -26,7 +27,7 @@ export async function abrirEstudio(page, { guiaVista = true, movimientoReducido 
   }
   if (movimientoReducido) await page.emulateMedia({ reducedMotion: 'reduce' });
 
-  await page.goto('./');
+  await page.goto(ruta);
   await expect(page.locator('#terminal-dim-label')).toHaveText(/^\d+×\d+$/);
   await esperarFlorDibujada(page);
 

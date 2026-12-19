@@ -61,8 +61,10 @@ export function loadUploadedImage(file) {
       flashCodeStages(['input']);
       showToast('Imagen cargada: iniciando transformación cv2.Sobel en 5 pasos');
     };
+    img.onerror = () => showToast('No se pudo abrir esa imagen: prueba con un JPG, PNG o WebP', 4200);
     img.src = ev.target.result;
   };
+  reader.onerror = () => showToast('No se pudo leer el archivo', 3600);
   reader.readAsDataURL(file);
 }
 
