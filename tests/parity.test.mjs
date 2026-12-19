@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
-import {
-  CHAR_RAMPS,
-  KERNEL_PRESETS,
-  computeSobelAsciiGridFromRgba,
-  gridToPlainText
-} from '../src/sobelEngine.js';
+import { CHAR_RAMPS, KERNEL_PRESETS, computeSobelAsciiGridFromRgba, gridToPlainText } from '../src/sobelEngine.js';
 
 function loadPythonBatchSnapshots() {
   const pyCode = `
@@ -180,5 +175,3 @@ test('UX/UI: cabecera limpia con menú Exportar, barra flotante, reproductor con
   assert.doesNotMatch(mainJs, /vm-lab|vmDashboard/i);
   assert.doesNotMatch(styleCss, /\.vm-/);
 });
-
-

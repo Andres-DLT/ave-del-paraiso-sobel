@@ -4,9 +4,7 @@
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
-  "forwardPorts": [
-    5173
-  ],
+  "forwardPorts": [5173],
   "portsAttributes": {
     "5173": {
       "label": "Ave del paraíso Sobel (vista previa)",
@@ -17,9 +15,7 @@
   "postAttachCommand": "npm run dev -- --host 0.0.0.0",
   "customizations": {
     "vscode": {
-      "extensions": [
-        "esbenp.prettier-vscode"
-      ],
+      "extensions": ["esbenp.prettier-vscode"],
       "settings": {
         "files.autoSave": "afterDelay",
         "files.autoSaveDelay": 1000,

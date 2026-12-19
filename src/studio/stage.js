@@ -74,7 +74,9 @@ export function setMobileTab(tab) {
   drawAsciiGridToCanvas();
   if (tab !== 'escena' && isCompactLayout()) {
     // Lleva la flor arriba para que se vea mientras se ajusta en el panel inferior
-    document.getElementById('sobel-split-stage')?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
+    document
+      .getElementById('sobel-split-stage')
+      ?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
   }
 }
 

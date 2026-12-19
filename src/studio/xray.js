@@ -122,11 +122,7 @@ export function updateXRayMagnifierLens(cellInfo) {
       explainEl.textContent = 'Toca o arrastra el dedo por los pétalos para inspeccionar y crear viento';
     } else if (cell.isEdge) {
       const dirDesc =
-        cell.edgeChar === '|'
-          ? 'Borde vertical'
-          : cell.edgeChar === '-'
-          ? 'Borde horizontal'
-          : 'Borde diagonal';
+        cell.edgeChar === '|' ? 'Borde vertical' : cell.edgeChar === '-' ? 'Borde horizontal' : 'Borde diagonal';
       explainEl.textContent = `${dirDesc} (|G|=${cell.mag}) → traza '${cell.edgeChar}'`;
     } else if (cell.char !== ' ') {
       explainEl.textContent = `Interior de pétalo (luz=${cell.lum}) → sombrea '${cell.char}'`;

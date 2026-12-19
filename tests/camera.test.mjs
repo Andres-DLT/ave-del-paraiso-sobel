@@ -19,13 +19,23 @@ test('Cámara: un cuadro vertical 9:16 (teléfono) se recorta al centro a 3:4', 
 });
 
 test('Cámara: proporciones dentro de 3:4 a 4:3 se usan completas', () => {
-  for (const [w, h] of [[640, 480], [480, 640], [800, 800], [1000, 900]]) {
+  for (const [w, h] of [
+    [640, 480],
+    [480, 640],
+    [800, 800],
+    [1000, 900]
+  ]) {
     assert.deepEqual(computeCameraCrop(w, h), { sx: 0, sy: 0, sw: w, sh: h });
   }
 });
 
 test('Cámara: un cuadro sin tamaño (video aún sin datos) no recorta nada', () => {
-  for (const [w, h] of [[0, 0], [640, 0], [NaN, 480], [undefined, undefined]]) {
+  for (const [w, h] of [
+    [0, 0],
+    [640, 0],
+    [NaN, 480],
+    [undefined, undefined]
+  ]) {
     assert.deepEqual(computeCameraCrop(w, h), { sx: 0, sy: 0, sw: 0, sh: 0 });
   }
 });

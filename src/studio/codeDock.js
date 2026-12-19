@@ -37,8 +37,8 @@ export function getLivePythonLines() {
     state.sourceType === 'procedural'
       ? 'procedural_strelitzia()'
       : state.sourceType === 'upload'
-      ? "'custom_flower.jpg'"
-      : "'public/ave-del-paraiso.jpg'";
+        ? "'custom_flower.jpg'"
+        : "'public/ave-del-paraiso.jpg'";
 
   return [
     {
@@ -83,7 +83,8 @@ export function getLivePythonLines() {
       num: '05',
       stage: 'blur',
       badge: 'suavizado',
-      explain: 'Convertimos a escala de grises y aplicamos un filtro Gaussiano 3×3 para limpiar ruido antes de medir bordes.',
+      explain:
+        'Convertimos a escala de grises y aplicamos un filtro Gaussiano 3×3 para limpiar ruido antes de medir bordes.',
       html: `gray = cv2.<span class="tok-fn">GaussianBlur</span>(cv2.<span class="tok-fn">cvtColor</span>(resized, cv2.COLOR_BGR2GRAY), (<span class="tok-num">3</span>, <span class="tok-num">3</span>), <span class="tok-num">0</span>)`
     },
     {
@@ -139,12 +140,7 @@ export function getLivePythonLines() {
 }
 
 export function buildCliCommandText() {
-  const kFlag =
-    state.kernelKey === '5'
-      ? ' --ksize 5'
-      : state.kernelKey === 'scharr'
-      ? ' --ksize -1'
-      : '';
+  const kFlag = state.kernelKey === '5' ? ' --ksize 5' : state.kernelKey === 'scharr' ? ' --ksize -1' : '';
   const cFlag = Math.abs(state.contrastBoost - 1.15) > 0.005 ? ` --contrast ${state.contrastBoost}` : '';
   const rFlag = state.rampKey !== 'classic' ? ` --ramp ${state.rampKey}` : '';
   const mFlag = state.viewMode !== 'combined' ? ` --mode ${state.viewMode}` : '';

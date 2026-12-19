@@ -63,8 +63,7 @@ export function bindCanvasPointer() {
 
       const rawCol = Math.floor(relX / charW);
       const rawRow = Math.floor(relY / charH);
-      const inBounds =
-        rawCol >= 0 && rawCol < state.gridData.cols && rawRow >= 0 && rawRow < state.gridData.rows;
+      const inBounds = rawCol >= 0 && rawCol < state.gridData.cols && rawRow >= 0 && rawRow < state.gridData.rows;
 
       if (inBounds || isTouch || downInfo) {
         const clampedCol = Math.max(0, Math.min(state.gridData.cols - 1, rawCol));

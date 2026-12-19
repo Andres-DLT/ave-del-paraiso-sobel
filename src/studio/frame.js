@@ -93,7 +93,11 @@ export function recomputeAndRender(breezePhaseOverride = null, bloomFactorOverri
 
   updateStatsAndHud();
   if (state.hoveredCell && state.gridData) {
-    const resolved = resolveInspectedCell(state.hoveredCell.col, state.hoveredCell.row, Boolean(state.lastPointer?.isTouch));
+    const resolved = resolveInspectedCell(
+      state.hoveredCell.col,
+      state.hoveredCell.row,
+      Boolean(state.lastPointer?.isTouch)
+    );
     if (resolved) updateXRayMagnifierLens(resolved);
   } else if (isCompactLayout()) {
     updateXRayMagnifierLens(null);

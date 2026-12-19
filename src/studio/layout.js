@@ -94,10 +94,7 @@ export function computeAvailableCanvasHeight() {
     if (state.mobileTab !== 'escena') {
       return Math.max(125, vh * 0.52 - layout.top - layout.stageChrome - 8);
     }
-    return Math.max(
-      190,
-      vh - layout.top - layout.stageChrome - layout.playerH - layout.noteH - layout.tabbarH - 8
-    );
+    return Math.max(190, vh - layout.top - layout.stageChrome - layout.playerH - layout.noteH - layout.tabbarH - 8);
   }
   if (isCompactLayout()) return Math.max(240, vh * 0.5);
   return Math.max(320, vh - layout.top - layout.stageChrome - layout.playerH - 12);

@@ -20,12 +20,10 @@ from __future__ import annotations
 
 import argparse
 import math
-import os
 import shutil
 import sys
 import time
 from pathlib import Path
-from typing import List, Tuple
 
 import cv2
 import numpy as np
@@ -77,12 +75,15 @@ def generate_procedural_strelitzia(height: int = 800, width: int = 600) -> np.nd
     cx, cy = int(width * 0.44), int(height * 0.48)
 
     # 1. Tallo principal verde esmeralda curvo
-    stem_pts = np.array([
-        [int(width * 0.34), height - 10],
-        [int(width * 0.33), int(height * 0.72)],
-        [int(width * 0.37), int(height * 0.54)],
-        [cx, cy + 18],
-    ], dtype=np.int32)
+    stem_pts = np.array(
+        [
+            [int(width * 0.34), height - 10],
+            [int(width * 0.33), int(height * 0.72)],
+            [int(width * 0.37), int(height * 0.54)],
+            [cx, cy + 18],
+        ],
+        dtype=np.int32,
+    )
     cv2.polylines(canvas, [stem_pts], False, (55, 145, 45), thickness=28, lineType=cv2.LINE_AA)
     cv2.polylines(canvas, [stem_pts], False, (85, 195, 70), thickness=10, lineType=cv2.LINE_AA)
 
@@ -92,8 +93,8 @@ def generate_procedural_strelitzia(height: int = 800, width: int = 600) -> np.nd
         (-152, 250, 28, (15, 110, 245), (30, 190, 255)),
         (-136, 265, 30, (10, 125, 250), (45, 210, 255)),
         (-118, 280, 34, (15, 140, 255), (60, 225, 255)),
-        (-96,  295, 36, (20, 155, 255), (75, 235, 255)),
-        (-72,  260, 28, (18, 130, 250), (55, 215, 255)),
+        (-96, 295, 36, (20, 155, 255), (75, 235, 255)),
+        (-72, 260, 28, (18, 130, 250), (55, 215, 255)),
     ]
     for deg, length, half_w, col_base, col_tip in sepals:
         rad = math.radians(deg)
@@ -133,22 +134,28 @@ def generate_procedural_strelitzia(height: int = 800, width: int = 600) -> np.nd
 
     # 4. Espata horizontal (pico de ave verde con borde carmesí/rojizo)
     beak_tip = (int(width * 0.92), int(height * 0.46))
-    beak_poly = np.array([
-        [cx - 32, cy + 28],
-        [cx + 15, cy - 6],
-        [int(width * 0.72), int(height * 0.45)],
-        list(beak_tip),
-        [int(width * 0.65), int(height * 0.53)],
-        [cx - 18, cy + 56],
-    ], dtype=np.int32)
+    beak_poly = np.array(
+        [
+            [cx - 32, cy + 28],
+            [cx + 15, cy - 6],
+            [int(width * 0.72), int(height * 0.45)],
+            list(beak_tip),
+            [int(width * 0.65), int(height * 0.53)],
+            [cx - 18, cy + 56],
+        ],
+        dtype=np.int32,
+    )
     cv2.fillPoly(canvas, [beak_poly], (55, 130, 45), lineType=cv2.LINE_AA)
     # Borde superior carmesí de la espata
-    rim_pts = np.array([
-        [cx - 24, cy + 16],
-        [cx + 20, cy - 4],
-        [int(width * 0.74), int(height * 0.45)],
-        list(beak_tip),
-    ], dtype=np.int32)
+    rim_pts = np.array(
+        [
+            [cx - 24, cy + 16],
+            [cx + 20, cy - 4],
+            [int(width * 0.74), int(height * 0.45)],
+            list(beak_tip),
+        ],
+        dtype=np.int32,
+    )
     cv2.polylines(canvas, [rim_pts], False, (55, 45, 235), thickness=7, lineType=cv2.LINE_AA)
     cv2.polylines(canvas, [beak_poly], True, (95, 185, 80), thickness=2, lineType=cv2.LINE_AA)
 
@@ -161,11 +168,13 @@ def load_flower_image(image_path: str | None = None, auto_crop: bool = True) -> 
     if image_path:
         candidates.append(Path(image_path))
     script_dir = Path(__file__).resolve().parent
-    candidates.extend([
-        script_dir / "public" / "ave-del-paraiso.jpg",
-        script_dir / "ave-del-paraiso.jpg",
-        Path("public/ave-del-paraiso.jpg"),
-    ])
+    candidates.extend(
+        [
+            script_dir / "public" / "ave-del-paraiso.jpg",
+            script_dir / "ave-del-paraiso.jpg",
+            Path("public/ave-del-paraiso.jpg"),
+        ]
+    )
 
     img = None
     for candidate in candidates:
@@ -323,7 +332,7 @@ def sobel_ascii_arrays_from_resized(
         # Mapa térmico naranja-dorado-azul según magnitud Sobel
         norm_m = mag / 255.0
         heat_r = np.minimum(255, (255 * norm_m * 1.25).astype(np.int32))
-        heat_g = np.minimum(255, (190 * (norm_m ** 1.3)).astype(np.int32))
+        heat_g = np.minimum(255, (190 * (norm_m**1.3)).astype(np.int32))
         heat_b = np.where(norm_m > 0.08, np.minimum(255, (95 + 160 * (1.0 - norm_m)).astype(np.int32)), 0)
         out_rgb = np.stack([heat_r, heat_g, heat_b], axis=-1)
     else:
@@ -390,16 +399,15 @@ def compute_sobel_ascii_arrays(
     )
 
 
-def arrays_to_lines(chars: np.ndarray, rgb: np.ndarray) -> Tuple[List[str], List[str]]:
+def arrays_to_lines(chars: np.ndarray, rgb: np.ndarray) -> tuple[list[str], list[str]]:
     """Convierte las matrices de glifos y color en líneas ANSI TrueColor y texto plano."""
-    ansi_lines: List[str] = []
-    plain_lines: List[str] = []
+    ansi_lines: list[str] = []
+    plain_lines: list[str] = []
     for char_row, rgb_row in zip(chars.tolist(), rgb.tolist()):
         plain_lines.append("".join(char_row))
         ansi_lines.append(
             "".join(
-                " " if ch == " " else f"\033[38;2;{r};{g};{b}m{ch}\033[0m"
-                for ch, (r, g, b) in zip(char_row, rgb_row)
+                " " if ch == " " else f"\033[38;2;{r};{g};{b}m{ch}\033[0m" for ch, (r, g, b) in zip(char_row, rgb_row)
             )
         )
     return ansi_lines, plain_lines
@@ -416,7 +424,7 @@ def compute_sobel_ascii_frame(
     char_aspect: float = CHAR_ASPECT,
     bg_cutoff: int = BG_CUTOFF,
     ramp: str = DENSITY_RAMP,
-) -> Tuple[List[str], List[str], dict]:
+) -> tuple[list[str], list[str], dict]:
     """
     Ejecuta el pipeline completo con `cv2.Sobel` y devuelve:
       - ansi_lines: líneas coloreadas con secuencias ANSI TrueColor
@@ -445,7 +453,7 @@ def format_live_code_panel(
     char_progress: float = 1.0,
     max_visible_lines: int = 7,
     story_caption: str | None = None,
-) -> List[str]:
+) -> list[str]:
     """
     Construye el panel inferior de código Python en vivo
     resaltando la línea activa del pipeline `cv2.Sobel` y mostrando una guía explicativa.
@@ -487,14 +495,9 @@ def format_live_code_panel(
                 f"\033[48;2;20;28;44m \033[1;38;2;250;204;46m{visible_code}\033[38;2;59;130;246m{cursor}\033[0m"
             )
         elif idx < active_line_idx:
-            out.append(
-                f" \033[38;2;100;116;139m  {line_no} │\033[0m "
-                f"\033[38;2;148;226;213m{code_text}\033[0m"
-            )
+            out.append(f" \033[38;2;100;116;139m  {line_no} │\033[0m \033[38;2;148;226;213m{code_text}\033[0m")
         else:
-            out.append(
-                f" \033[38;2;71;85;105m  {line_no} │ {code_text}\033[0m"
-            )
+            out.append(f" \033[38;2;71;85;105m  {line_no} │ {code_text}\033[0m")
     return out
 
 
@@ -509,10 +512,9 @@ def apply_breeze_distortion(img_bgr: np.ndarray, phase: float, bloom_factor: flo
     crest_weight = np.clip(1.0 - norm_y, 0.0, 1.0) ** 1.35
 
     # Oscilación principal + aleteo independiente de las puntas de la cresta
-    dx = (
-        np.sin(phase * 1.2 + norm_y * 3.4) * (w * 0.038) * crest_weight
-        + np.cos(phase * 2.3 - y_coords / 18.0) * (w * 0.014) * (crest_weight ** 1.4)
-    )
+    dx = np.sin(phase * 1.2 + norm_y * 3.4) * (w * 0.038) * crest_weight + np.cos(phase * 2.3 - y_coords / 18.0) * (
+        w * 0.014
+    ) * (crest_weight**1.4)
     dy = np.cos(x_coords / 34.0 + phase * 0.95) * (h * 0.014) * crest_weight
 
     # Escalado horizontal desde el eje de la espata para simular floración / apertura
@@ -527,7 +529,7 @@ def apply_breeze_distortion(img_bgr: np.ndarray, phase: float, bloom_factor: flo
     return cv2.remap(img_bgr, map_x, map_y, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
 
 
-def inject_pollen_sparks_into_arrays(chars: np.ndarray, rgb: np.ndarray, phase: float) -> Tuple[np.ndarray, np.ndarray]:
+def inject_pollen_sparks_into_arrays(chars: np.ndarray, rgb: np.ndarray, phase: float) -> tuple[np.ndarray, np.ndarray]:
     """Añade partículas bioluminiscentes de polen ('*', '+', '·', '°') flotando desde la cresta."""
     rows, cols = chars.shape
     chars_out = chars.copy()
@@ -535,8 +537,8 @@ def inject_pollen_sparks_into_arrays(chars: np.ndarray, rgb: np.ndarray, phase: 
     spark_glyphs = ["*", "+", "·", "°"]
     spark_colors = [
         (255, 226, 102),  # Dorado polen
-        (255, 136, 34),   # Naranja sépalo
-        (96, 175, 255),   # Azul cobalto
+        (255, 136, 34),  # Naranja sépalo
+        (96, 175, 255),  # Azul cobalto
         (110, 231, 135),  # Esmeralda
     ]
     num_sparks = max(8, cols // 6)
@@ -617,7 +619,7 @@ def run_progressive_scan_animation(
                 edge_row_limit = min(total_rows, color_row_limit + max(4, total_rows // 7))
                 vec_row_limit = min(total_rows, edge_row_limit + max(4, total_rows // 8))
 
-                frame_buffer: List[str] = []
+                frame_buffer: list[str] = []
                 for r_idx in range(total_rows):
                     if r_idx < color_row_limit:
                         frame_buffer.append(ansi_lines[r_idx])
@@ -629,7 +631,9 @@ def run_progressive_scan_animation(
                         frame_buffer.append("")
 
                 if progress < 0.34:
-                    caption = "PASO 1/4: cv2.Sobel detecta cambios de luz Gx/Gy y calcula flechas de dirección (→ ↗ ↑ ↖)"
+                    caption = (
+                        "PASO 1/4: cv2.Sobel detecta cambios de luz Gx/Gy y calcula flechas de dirección (→ ↗ ↑ ↖)"
+                    )
                 elif progress < 0.68:
                     caption = "PASO 2/4: Cada ángulo θ° se convierte en el trazo ASCII que dibuja el pétalo (| / - \\)"
                 else:
@@ -720,7 +724,9 @@ def main() -> None:
     parser.add_argument("--fps", type=int, default=15, help="Cuadros por segundo en modo animado")
     parser.add_argument("--duration", type=float, default=7.0, help="Duración de la animación en segundos")
     parser.add_argument("--save-txt", type=str, default=None, help="Guardar arte ASCII plano en un archivo .txt")
-    parser.add_argument("--save-ans", type=str, default=None, help="Guardar arte ASCII con color ANSI en un archivo .ans")
+    parser.add_argument(
+        "--save-ans", type=str, default=None, help="Guardar arte ASCII con color ANSI en un archivo .ans"
+    )
 
     args = parser.parse_args()
     ramp_str = resolve_ramp(args.ramp)

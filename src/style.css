@@ -154,7 +154,10 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.1s ease;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -276,7 +279,9 @@ body {
   border-radius: 14px;
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
-  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.9), inset 0 1px 0 hsla(0, 0%, 100%, 0.06);
+  box-shadow:
+    0 12px 30px -14px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 hsla(0, 0%, 100%, 0.06);
   transition: opacity 0.45s ease;
 }
 
@@ -301,7 +306,10 @@ body {
   border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.15s ease, background 0.15s ease, box-shadow 0.2s ease;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.2s ease;
 }
 
 .seg-btn:hover {
@@ -344,7 +352,11 @@ body {
   border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.2s ease;
 }
 
 .mode-tab .view-glyph {
@@ -382,7 +394,10 @@ body {
   border-radius: 8px;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, filter 0.2s ease;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    filter 0.2s ease;
 }
 
 .tool-btn:hover {
@@ -636,7 +651,10 @@ body.is-immersive #btn-toggle-immersive .icon-exit {
   border-radius: 50%;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease, filter 0.15s ease;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    filter 0.15s ease;
 }
 
 .player-btn:hover {
@@ -753,7 +771,9 @@ body.is-immersive #btn-toggle-immersive .icon-exit {
   margin-left: -7px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0 0 3px hsla(44, 96%, 56%, 0.55), 0 0 16px hsla(44, 96%, 56%, 0.95);
+  box-shadow:
+    0 0 0 3px hsla(44, 96%, 56%, 0.55),
+    0 0 16px hsla(44, 96%, 56%, 0.95);
   transform: translateY(-50%) scale(0);
   transition: transform 0.15s ease;
   pointer-events: none;
@@ -914,7 +934,9 @@ body.is-immersive #btn-toggle-immersive .icon-exit {
   padding: 2px 14px 2px 8px;
   cursor: pointer;
   border-left: 3px solid transparent;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease;
 }
 
 .code-line:hover {
@@ -1180,7 +1202,9 @@ input[type='range']::-webkit-slider-thumb:hover {
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .upload-label:hover {
@@ -1289,7 +1313,9 @@ input[type='range']::-webkit-slider-thumb:hover {
   opacity: 0;
   transform: translateY(8px);
   pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
 }
 
 .toast-msg.visible {
@@ -1392,7 +1418,9 @@ input[type='range']::-webkit-slider-thumb:hover {
   cursor: pointer;
   text-decoration: none;
   text-align: left;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease;
 }
 
 .menu-item small {
@@ -2096,7 +2124,6 @@ body.is-immersive .sobel-split-stage.is-idle-ui .ascii-canvas {
     height: 36px;
   }
 
-
   .reference-pip {
     top: 86px;
     right: 6px;
@@ -2166,4 +2193,3 @@ body.is-immersive .sobel-split-stage.is-idle-ui .ascii-canvas {
     scroll-behavior: auto !important;
   }
 }
-

@@ -6,11 +6,11 @@ import { state } from './state.js';
 export function initPollenParticles(count = 28) {
   const glyphs = ['*', '+', '·', '°'];
   const colors = [
-    [253, 224, 71],  // Polen dorado
-    [251, 146, 60],  // Naranja fuego
-    [96, 165, 250],  // Azul cobalto
-    [74, 222, 128],  // Verde esmeralda
-    [244, 63, 94]    // Carmesí
+    [253, 224, 71], // Polen dorado
+    [251, 146, 60], // Naranja fuego
+    [96, 165, 250], // Azul cobalto
+    [74, 222, 128], // Verde esmeralda
+    [244, 63, 94] // Carmesí
   ];
   state.pollenParticles = Array.from({ length: count }, (_, i) => ({
     x: 0.18 + Math.random() * 0.68,

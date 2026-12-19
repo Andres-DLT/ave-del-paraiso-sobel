@@ -1,6 +1,6 @@
 # Ave del Paraíso — Arte ASCII con `cv2.Sobel` (Estudio Web + Python CLI)
 
-Proyecto que convierte la flor **Ave del Paraíso (*Strelitzia reginae*)** en arte ASCII direccional a todo color utilizando el operador derivativo **`cv2.Sobel`** de OpenCV, mostrando **la animación ASCII arriba y el código Python en vivo abajo**.
+Proyecto que convierte la flor **Ave del Paraíso (_Strelitzia reginae_)** en arte ASCII direccional a todo color utilizando el operador derivativo **`cv2.Sobel`** de OpenCV, mostrando **la animación ASCII arriba y el código Python en vivo abajo**.
 
 **Demo interactiva en GitHub Pages:** [**https://andres-dlt.github.io/ave-del-paraiso-sobel/**](https://andres-dlt.github.io/ave-del-paraiso-sobel/)
 
@@ -91,7 +91,7 @@ npm run dev
 
 - [`ave_del_paraiso_sobel.py`](ave_del_paraiso_sobel.py) — Script autónomo vectorizado con NumPy y OpenCV (`cv2.Sobel` con `ksize` 3, 5 o `-1`/`scharr`), ANSI TrueColor de 24 bits y panel de código en vivo abajo (copiado automáticamente a `public/` por Vite).
 - [`requirements.txt`](requirements.txt) — Dependencias de Python (`opencv-python`, `numpy`).
-- [`public/ave-del-paraiso.jpg`](public/ave-del-paraiso.jpg) — Fotografía botánica en alto contraste de *Strelitzia reginae* sobre fondo negro puro.
+- [`public/ave-del-paraiso.jpg`](public/ave-del-paraiso.jpg) — Fotografía botánica en alto contraste de _Strelitzia reginae_ sobre fondo negro puro.
 - [`src/sobelEngine.js`](src/sobelEngine.js) — Motor de convolución Gaussiana + `cv2.Sobel` 3×3, 5×5 real y Scharr con `BORDER_REFLECT_101`, buffers reutilizables y paridad exacta con OpenCV.
 - [`src/exporter.js`](src/exporter.js) — Grabador y codificador de video WebM (`MediaRecorder`) y GIF animado (`gifenc`) en formato vertical 9:16.
 - [`src/pyodideRunner.js`](src/pyodideRunner.js) — Ejecutor opcional de Python real en el navegador (Pyodide + `opencv-python` + `numpy` en WebAssembly).
@@ -100,8 +100,6 @@ npm run dev
 - [`tests/parity.test.mjs`](tests/parity.test.mjs) — Suite de pruebas automatizadas (`node --test`) que valida la paridad bit a bit entre JS y Python OpenCV.
 - [`tests/warp.test.mjs`](tests/warp.test.mjs) — Pruebas del dibujo de la foto HD de la cortina con la misma brisa que el arte ASCII.
 - [`tests/camera.test.mjs`](tests/camera.test.mjs) — Pruebas del recorte de la cámara, los mensajes de error y los controles de la cámara en vivo.
-
-
 
 ## Licencia
 

@@ -27,7 +27,7 @@ export const CHAR_RAMPS = {
 };
 
 export const KERNEL_PRESETS = {
-  '3': {
+  3: {
     label: 'cv2.Sobel (ksize=3)',
     pyArg: 'ksize=3',
     cliArg: '--ksize 3',
@@ -44,7 +44,7 @@ export const KERNEL_PRESETS = {
       [1, 2, 1]
     ]
   },
-  '5': {
+  5: {
     label: 'cv2.Sobel (ksize=5)',
     pyArg: 'ksize=5',
     cliArg: '--ksize 5',
@@ -102,7 +102,7 @@ export function mapAngleToEdgeGlyph(angleDeg) {
 }
 
 export function mapGradientToArrowGlyph(gx, gy) {
-  const deg = (((Math.atan2(-gy, gx) * 180) / Math.PI) + 360) % 360;
+  const deg = ((Math.atan2(-gy, gx) * 180) / Math.PI + 360) % 360;
   const arrows = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'];
   return arrows[Math.round(deg / 45) % 8];
 }
@@ -229,9 +229,7 @@ export function renderProceduralStrelitziaToCanvas(targetCanvas, breezePhase = 0
     // Despliegue escalonado de cada sépalo desde la espata
     const stagger = Math.max(0.12, Math.min(1.0, (bloom - idx * 0.09) / 0.64));
     const easeBloom = 1 - Math.pow(1 - stagger, 3);
-    const localSway =
-      Math.sin(breezePhase * 1.25 + idx * 0.62) * 5.8 +
-      Math.cos(breezePhase * 2.1 - idx * 0.4) * 2.2;
+    const localSway = Math.sin(breezePhase * 1.25 + idx * 0.62) * 5.8 + Math.cos(breezePhase * 2.1 - idx * 0.4) * 2.2;
     const currentAngle = restBeakAngle + (sp.angle - restBeakAngle) * easeBloom + localSway;
     const currentLen = sp.len * (0.28 + 0.72 * easeBloom);
     const currentWidth = sp.width * (0.35 + 0.65 * easeBloom);
@@ -552,7 +550,7 @@ export function computeSobelAsciiGridFromRgba(rgba, cols, rows, options = {}, re
       const m = Math.hypot(sx, sy);
       magRaw[idx] = m;
       if (m > maxMag) maxMag = m;
-      angleArr[idx] = (((Math.atan2(sy, sx) * 180) / Math.PI) + 180) % 180;
+      angleArr[idx] = ((Math.atan2(sy, sx) * 180) / Math.PI + 180) % 180;
     }
   }
 
@@ -603,7 +601,7 @@ export function computeSobelAsciiGridFromRgba(rgba, cols, rows, options = {}, re
       const eb = edgeRgb[idx3 + 2];
       const arrowChar = mapGradientToArrowGlyph(gx, gy);
 
-      let ch = ' ';
+      let ch;
       let isEdge = false;
 
       if (viewMode === 'edges') {
@@ -886,10 +884,6 @@ export function gridToPlainText(gridData) {
 
 export function gridToAnsiText(gridData) {
   return gridData.grid
-    .map(row =>
-      row
-        .map(c => (c.char === ' ' ? ' ' : `\x1b[38;2;${c.r};${c.g};${c.b}m${c.char}\x1b[0m`))
-        .join('')
-    )
+    .map(row => row.map(c => (c.char === ' ' ? ' ' : `\x1b[38;2;${c.r};${c.g};${c.b}m${c.char}\x1b[0m`)).join(''))
     .join('\n');
 }

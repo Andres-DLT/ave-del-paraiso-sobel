@@ -77,7 +77,8 @@ export const CAMERA_CAPTIONS = {
     subtitle: 'La cortina recorre la imagen de tu cámara y cv2.Sobel la mide píxel a píxel, solo en tu navegador.'
   },
   'story-2': {
-    subtitle: 'Donde la luz salta horizontalmente (el contorno de tu cara, el marco de una puerta), Sobel dibuja barras "|".'
+    subtitle:
+      'Donde la luz salta horizontalmente (el contorno de tu cara, el marco de una puerta), Sobel dibuja barras "|".'
   },
   'story-3': {
     subtitle: 'Donde la luz salta verticalmente (cejas, boca, el borde de una mesa), Sobel dibuja guiones "-".'
@@ -88,7 +89,8 @@ export const CAMERA_CAPTIONS = {
   },
   'story-5': {
     title: 'Relleno de luz + color 24-bit de tu cámara, en vivo',
-    subtitle: 'Muévete frente a la cámara; toca o mueve el cursor para empujar los caracteres con viento o lanzar ondas.'
+    subtitle:
+      'Muévete frente a la cámara; toca o mueve el cursor para empujar los caracteres con viento o lanzar ondas.'
   },
   bloom: {
     title: 'Polen ASCII flotando sobre tu imagen en vivo',

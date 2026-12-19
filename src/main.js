@@ -12,12 +12,7 @@ import { renderKernelMatrices, setCodeFocus } from './studio/codeDock.js';
 import { bindEvents } from './studio/events.js';
 import { isCompactLayout } from './studio/layout.js';
 import { initPollenParticles } from './studio/particles.js';
-import {
-  CURTAIN_HINT_STORAGE_KEY,
-  NEON_STORAGE_KEY,
-  reducedMotion,
-  safeStorageGet
-} from './studio/preferences.js';
+import { CURTAIN_HINT_STORAGE_KEY, NEON_STORAGE_KEY, reducedMotion, safeStorageGet } from './studio/preferences.js';
 import { buildShellHTML } from './studio/shell.js';
 import { loadPhotoPreset } from './studio/sources.js';
 import { maybeShowCoachMark, setNeonGlow } from './studio/stage.js';

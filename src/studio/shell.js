@@ -237,13 +237,15 @@ export function buildShellHTML() {
             >
               <div class="timeline-track">
                 ${STORY_ACTS.map(
-                  s => `<div class="timeline-chapter" data-chapter="${s.act}"><div class="chapter-fill" id="chapter-fill-${s.act}"></div></div>`
+                  s =>
+                    `<div class="timeline-chapter" data-chapter="${s.act}"><div class="chapter-fill" id="chapter-fill-${s.act}"></div></div>`
                 ).join('')}
                 <div class="timeline-playhead" id="timeline-playhead" aria-hidden="true"></div>
               </div>
               <div class="timeline-labels" aria-hidden="true">
                 ${STORY_ACTS.map(
-                  s => `<span class="chapter-label" data-chapter="${s.act}" id="chapter-label-${s.act}"><span class="chapter-num">${s.act}</span><span class="chapter-name">${s.chapter}</span></span>`
+                  s =>
+                    `<span class="chapter-label" data-chapter="${s.act}" id="chapter-label-${s.act}"><span class="chapter-num">${s.act}</span><span class="chapter-name">${s.chapter}</span></span>`
                 ).join('')}
               </div>
             </div>

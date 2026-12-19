@@ -15,7 +15,7 @@ export function computeEffectiveCurtainRatio() {
     if (state.isDraggingCurtain || state.curtainEnabled) {
       return state.curtainPos;
     }
-    return 0.18 + ((Math.sin(state.phase * 0.55) + 1) * 0.5) * 0.64;
+    return 0.18 + (Math.sin(state.phase * 0.55) + 1) * 0.5 * 0.64;
   }
   if (state.choreography === 'story') {
     if (state.storyAct === 1) {
@@ -82,7 +82,15 @@ export function drawAsciiGridToCanvas() {
   // Foto de referencia a resolución completa (con la misma brisa que el ASCII); si no hay fuente, la muestreada
   const drawReferencePhoto = () => {
     const hdOk = drawReferencePhotoHD(
-      ctx, padX, padY, innerW, innerH, state.gridData, state.sourceCanvas, state.gridWarp, state.sourceVersion
+      ctx,
+      padX,
+      padY,
+      innerW,
+      innerH,
+      state.gridData,
+      state.sourceCanvas,
+      state.gridWarp,
+      state.sourceVersion
     );
     if (!hdOk) {
       ctx.drawImage(refCanvas, padX, padY, innerW, innerH);
@@ -279,7 +287,10 @@ export function drawAsciiGridToCanvas() {
     const badge = state.sourceType === 'camera' ? liveBadgeBox : null;
     if (badge) {
       const overlaps = (x0, x1) => x0 < badge.right + 6 && x1 > badge.left - 6 && topY < badge.bottom + 4;
-      if ((showLeftLabel && overlaps(splitX - 78, splitX - 8)) || (showRightLabel && overlaps(splitX + 8, splitX + 104))) {
+      if (
+        (showLeftLabel && overlaps(splitX - 78, splitX - 8)) ||
+        (showRightLabel && overlaps(splitX + 8, splitX + 104))
+      ) {
         targetLabelY = Math.round(badge.bottom + 6);
       }
     }
