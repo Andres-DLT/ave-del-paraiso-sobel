@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { CAMERA_MAX_ASPECT, CAMERA_MIN_ASPECT, computeCameraCrop, describeCameraError } from '../src/camera.js';
+import { readStudioSource } from './studioSource.mjs';
 
 const aspectOf = crop => crop.sw / crop.sh;
 
@@ -42,7 +43,7 @@ test('Cámara: cada error de getUserMedia tiene un mensaje claro en español', (
 });
 
 test('UX/UI: botón de cámara en la barra flotante, fuente "Cámara en vivo" con aviso de privacidad e insignia EN VIVO', () => {
-  const mainJs = readFileSync(new URL('../src/main.js', import.meta.url), 'utf-8');
+  const mainJs = readStudioSource();
   const styleCss = readFileSync(new URL('../src/style.css', import.meta.url), 'utf-8');
   const cameraJs = readFileSync(new URL('../src/camera.js', import.meta.url), 'utf-8');
 
