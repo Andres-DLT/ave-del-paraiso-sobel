@@ -291,6 +291,24 @@ export function bindEvents() {
     scheduleAddressBarSync(state);
   });
 
+  // Recorte de fondo: borra el fondo de la cámara o de una foto (oscuro o claro) donde no hay borde
+  document.getElementById('slider-bg-cutoff')?.addEventListener('input', e => {
+    state.bgCutoff = Number(e.target.value);
+    document.getElementById('val-bg-cutoff').textContent = String(state.bgCutoff);
+    state.activeCodeLine = 10;
+    recomputeAndRender(state.motionPlaying ? state.phase : null, state.bloomFactor);
+    flashCodeStages(['compose']);
+    scheduleAddressBarSync(state);
+  });
+
+  document.getElementById('select-background')?.addEventListener('change', e => {
+    state.background = e.target.value;
+    state.activeCodeLine = 10;
+    recomputeAndRender(state.motionPlaying ? state.phase : null, state.bloomFactor);
+    flashCodeStages(['compose']);
+    scheduleAddressBarSync(state);
+  });
+
   // En móvil, tocar la barra de explicación de código abre el cajón de código completo
   document.getElementById('code-plain-explainer')?.addEventListener('click', () => {
     if (isCompactLayout()) {

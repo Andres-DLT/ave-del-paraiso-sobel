@@ -97,6 +97,7 @@ export const CAMERA_CAPTIONS = {
     subtitle: 'Mueve el cursor para soplar viento sobre los caracteres; haz clic para lanzar una onda vectorial.'
   },
   curtain: {
-    title: 'Izquierda: tu cámara · Derecha: lo que ve cv2.Sobel. Arrastra el asa ↔'
+    title: 'Izquierda: tu cámara · Derecha: lo que ve cv2.Sobel. Arrastra el asa ↔',
+    subtitle: '¿Mucho fondo de puntos? Sube «Recorte de fondo» en Ajustes para borrar lo que hay detrás de ti.'
   }
 };

@@ -25,6 +25,22 @@ for kernel_key, ksize in (("3", 3), ("5", 5), ("scharr", -1)):
 for ramp_key in ("classic", "highContrast", "botanical", "blocks"):
     cases.append((64, 48, "3", 3, "combined", ramp_key))
 
+# Recorte de fondo: oscuro y claro, en todos los modos (la flor sobre negro y la misma invertida)
+flower_64 = m.resize_for_ascii(img, 64)
+inverted_64 = 255 - flower_64
+results["rgba_64_inv"] = {"rgba": cv2.cvtColor(inverted_64, cv2.COLOR_BGR2RGBA).reshape(-1).tolist()}
+bg_results = {}
+for background, src in (("dark", flower_64), ("light", inverted_64)):
+    for bg_cutoff in (0, 60, 140):
+        for mode in ("combined", "edges", "vectors", "magnitude"):
+            out = m.sobel_ascii_arrays_from_resized(
+                src, edge_threshold=48, ksize=3, saturation_boost=1.38, contrast_boost=1.16,
+                mode=mode, ramp="classic", bg_cutoff=bg_cutoff, background=background,
+            )
+            _, plain_lines = m.arrays_to_lines(out["chars"], out["rgb"])
+            bg_results[f"{background}:{bg_cutoff}:{mode}"] = {"plain": "\\n".join(plain_lines), "stats": out["stats"]}
+results["bg"] = bg_results
+
 resized_cache = {w: m.resize_for_ascii(img, w) for w in (64, 72)}
 for width, threshold, kernel_key, ksize, mode, ramp_key in cases:
     out = m.sobel_ascii_arrays_from_resized(
@@ -91,6 +107,31 @@ for (const kernelKey of ['3', '5', 'scharr']) {
       assert.equal(Number(jsGrid.stats.edgeRatio), pySnap.stats.edge_ratio);
       assert.equal(gridToPlainText(jsGrid), pySnap.plain);
     });
+  }
+}
+
+for (const background of ['dark', 'light']) {
+  for (const bgCutoff of [0, 60, 140]) {
+    for (const viewMode of ['combined', 'edges', 'vectors', 'magnitude']) {
+      test(`Paridad JS vs Python con fondo ${background}, recorte ${bgCutoff} y modo ${viewMode}`, () => {
+        const base = snapshots.rgba_64;
+        const rgba = new Uint8ClampedArray(background === 'light' ? snapshots.rgba_64_inv.rgba : base.rgba);
+        const pySnap = snapshots.bg[`${background}:${bgCutoff}:${viewMode}`];
+        const jsGrid = computeSobelAsciiGridFromRgba(rgba, base.cols, base.rows, {
+          edgeThreshold: 48,
+          kernelKey: '3',
+          saturationBoost: 1.38,
+          contrastBoost: 1.16,
+          rampKey: 'classic',
+          viewMode,
+          bgCutoff,
+          background
+        });
+        assert.equal(jsGrid.stats.activeCount, pySnap.stats.active_cells);
+        assert.equal(jsGrid.stats.edgeCount, pySnap.stats.edge_cells);
+        assert.equal(gridToPlainText(jsGrid), pySnap.plain);
+      });
+    }
   }
 }
 

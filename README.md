@@ -50,7 +50,20 @@ python3 ave_del_paraiso_sobel.py --static --ksize 5 --contrast 1.2 --ramp botani
 
 # Exportar arte ASCII plano (.txt) o con color ANSI 24-bit (.ans)
 python3 ave_del_paraiso_sobel.py --static --save-txt strelitzia.txt --save-ans strelitzia.ans
+
+# Tu cámara en arte ASCII en vivo (Ctrl+C para salir); --bg-cutoff borra el fondo oscuro de la habitación
+python3 ave_del_paraiso_sobel.py --camera --bg-cutoff 70
+
+# Otra cámara (1, 2…) o un archivo de video, y una sola foto de la cámara guardada en texto
+python3 ave_del_paraiso_sobel.py --camera 1
+python3 ave_del_paraiso_sobel.py --camera video.mp4 --duration 10
+python3 ave_del_paraiso_sobel.py --camera --static --save-txt yo.txt
+
+# Una imagen sobre fondo claro (papel, pared blanca): recorta lo más claro en lugar de lo más oscuro
+python3 ave_del_paraiso_sobel.py --static --image dibujo.png --background light --bg-cutoff 40
 ```
+
+En macOS, la primera vez que uses `--camera` el sistema pide permiso para que la terminal use la cámara.
 
 ---
 
@@ -62,6 +75,7 @@ La aplicación web reproduce con paridad matemática exacta el pipeline de `cv2.
   - Controles directos (`Flor Viva`, `9:16`) y un menú desplegable **`Exportar`** que agrupa la grabación de video vertical 9:16 (`WebM` / `GIF`), una **imagen PNG en alta resolución** (unos 2000 px de ancho, con el comando del script al pie), el **enlace con tus ajustes**, copiado de arte ASCII plano, ANSI 24-bit, script Python personalizado y descarga directa de `ave_del_paraiso_sobel.py`.
 - **Enlace con tus ajustes**: la dirección de la página sigue a los controles con los mismos nombres que las opciones del script, por ejemplo [`?width=96&threshold=40&mode=edges`](https://andres-dlt.github.io/ave-del-paraiso-sobel/?width=96&threshold=40&mode=edges). Quien abre el enlace ve la flor con esos parámetros; si recargas, no los pierdes.
 - **Tu propia imagen**: con el botón `Subir otra flor / imagen…`, arrastrándola sobre la página o pegándola con `Ctrl+V` (`Cmd+V` en Mac).
+- **Recorte de fondo**: el control `Recorte de fondo` borra el fondo donde no hay bordes, para que la cámara o tus fotos no se llenen de puntos. Con `Tipo de fondo: Claro` recorta lo más claro (papel, pared blanca) en lugar de lo más oscuro. Equivale a `--bg-cutoff` y `--background` en el script.
 - **Escenario tipo Reproductor de Video**:
   - **Barra Flotante Translúcida**: Modos (`Historia` | `Floración` | `Cortina` | `Pulso`), vistas (`Color` | `Trazos` | `Flechas` | `Magnitud`) y herramientas (onda, brillo neón, modo texto, pantalla completa) en una sola barra de cristal sobre la flor, que se atenúa cuando no mueves el cursor.
   - **Línea de Tiempo con 5 Capítulos**: Botón `Play/Pausa` y una barra que puedes arrastrar o tocar para saltar entre los pasos (**1. Foto real** → **2. Escáner $G_x$ (`|`)** → **3. Escáner $G_y$ (`-`)** → **4. Brújula (`/ | \ -`)** → **5. Floración**). El paso actual aparece como subtítulo bajo la flor.
@@ -134,6 +148,7 @@ ruff check . && ruff format --check .
 - [`tests/defaults.test.mjs`](tests/defaults.test.mjs) — Comprueba que el script y la web usan los mismos valores por defecto, que el `argparse` del script entiende el comando de «Copiar CLI» y que el script exportado se ejecuta.
 - [`tests/warp.test.mjs`](tests/warp.test.mjs) — Pruebas del dibujo de la foto HD de la cortina con la misma brisa que el arte ASCII.
 - [`tests/camera.test.mjs`](tests/camera.test.mjs) — Pruebas del recorte de la cámara, los mensajes de error y los controles de la cámara en vivo.
+- [`tests/cameraCli.test.mjs`](tests/cameraCli.test.mjs) — `--camera` del script con un video generado en la prueba, el modo en vivo y el recorte de fondo (`--bg-cutoff`, `--background`).
 - [`tests/e2e/`](tests/e2e) — Pruebas de la interfaz con Playwright en Chromium (escritorio y teléfono): modos, línea de tiempo, parámetros, exportar (GIF, PNG), enlace con ajustes, arrastrar y pegar imagen, portapapeles, cámara simulada y atajos de teclado.
 
 ## Licencia

@@ -29,7 +29,9 @@ export async function handleRunPyodide() {
         saturationBoost: state.saturationBoost,
         contrastBoost: state.contrastBoost,
         rampKey: state.rampKey,
-        viewMode: state.viewMode
+        viewMode: state.viewMode,
+        bgCutoff: state.bgCutoff,
+        background: state.background
       },
       statusMsg => showToast(statusMsg, 0)
     );
