@@ -1,0 +1,374 @@
+import { expect, test } from '@playwright/test';
+import {
+  abrirEstudio,
+  comandoCli,
+  contarPixelesDibujados,
+  esperarFlorDibujada,
+  moverDeslizador,
+  pasoActual,
+  pausarHistoria
+} from './helpers.js';
+
+const leerPortapapeles = page => page.evaluate(() => navigator.clipboard.readText());
+
+test('carga el estudio y dibuja la flor sin errores', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  await expect(page).toHaveTitle(/Ave del Paraíso/);
+  await expect(page.locator('#terminal-dim-label')).toHaveText('88×53');
+  await expect(page.locator('#stat-edge-ratio')).toHaveText(/^\d+(\.\d+)?% \(\d+\)$/);
+  await expect(page.locator('#live-code-lines .code-line')).toHaveCount(12);
+  await expect(page.locator('#kernels-matrix-view .matrix-cell')).toHaveCount(18);
+  await expect(page.locator('#pip-title')).toHaveText('Foto Original');
+  sinErrores();
+});
+
+test('la guía de primera visita aparece una vez y se cierra con Entendido', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page, { guiaVista: false });
+  const guia = page.locator('#coach-mark');
+  await expect(guia).toBeVisible();
+  await page.getByRole('button', { name: 'Entendido' }).click();
+  await expect(guia).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('ave-sobel-onboarding-v2'))).toBe('1');
+
+  await page.reload();
+  await esperarFlorDibujada(page);
+  await expect(guia).toBeHidden();
+  sinErrores();
+});
+
+test('los modos de animación cambian el subtítulo y el escenario', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const badge = page.locator('#story-banner-badge');
+  const modos = page.getByRole('radiogroup', { name: 'Modo de animación' });
+
+  await modos.getByRole('radio', { name: 'Floración' }).click();
+  await expect(modos.getByRole('radio', { name: 'Floración' })).toHaveAttribute('aria-checked', 'true');
+  await expect(badge).toHaveText('MODO FLORACIÓN');
+
+  await modos.getByRole('radio', { name: 'Cortina' }).click();
+  await expect(badge).toHaveText('MODO CORTINA');
+  await expect(page.locator('#ascii-viewport-wrapper')).toHaveClass(/curtain-mode/);
+  await expect(page.locator('#toast-msg')).toContainText('Arrastra el asa amarilla');
+
+  await modos.getByRole('radio', { name: 'Pulso' }).click();
+  await expect(badge).toHaveText('MODO PULSO');
+  await expect(page.locator('#ascii-viewport-wrapper')).not.toHaveClass(/curtain-mode/);
+
+  await modos.getByRole('radio', { name: 'Historia' }).click();
+  await expect(badge).toHaveText('PASO 1 DE 5');
+  await expect(pasoActual(page)).toHaveAttribute('aria-valuetext', /^Paso 1 de 5/);
+  sinErrores();
+});
+
+test('la línea de tiempo se recorre con botones, teclado y clic en los capítulos', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  await pausarHistoria(page);
+  const linea = pasoActual(page);
+
+  await page.getByRole('button', { name: 'Paso siguiente' }).click();
+  await expect(linea).toHaveAttribute('aria-valuetext', 'Paso 2 de 5: Escáner Gx');
+  await expect(page.locator('#story-banner-badge')).toHaveText('PASO 2 DE 5');
+
+  await page.locator('body').press('ArrowRight');
+  await expect(linea).toHaveAttribute('aria-valuetext', 'Paso 3 de 5: Escáner Gy');
+
+  await page.getByRole('button', { name: 'Paso anterior' }).click();
+  await page.getByRole('button', { name: 'Paso anterior' }).click();
+  await expect(linea).toHaveAttribute('aria-valuetext', 'Paso 1 de 5: Foto real');
+
+  await linea.focus();
+  await linea.press('End');
+  await expect(linea).toHaveAttribute('aria-valuetext', 'Paso 5 de 5: Floración');
+  await linea.press('Home');
+  await expect(linea).toHaveAttribute('aria-valuetext', /^Paso 1 de 5/);
+
+  await page.locator('#chapter-label-4').click();
+  await expect(linea).toHaveAttribute('aria-valuetext', 'Paso 4 de 5: Brújula');
+  await expect(page.locator('#chapter-label-4')).toHaveClass(/active/);
+  sinErrores();
+});
+
+test('la historia avanza sola al reproducir', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  await expect(page.locator('#btn-story-autoplay')).toHaveAttribute('aria-pressed', 'true');
+  await expect(pasoActual(page)).toHaveAttribute('aria-valuetext', /^Paso 2 de 5/, { timeout: 8_000 });
+  sinErrores();
+});
+
+test('las vistas Color, Trazos, Flechas y Magnitud cambian el código y el comando', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const vistas = page.getByRole('group', { name: 'Modo de visualización' });
+  const codigo = page.locator('#live-code-lines');
+
+  for (const [nombre, modo] of [
+    ['Trazos (/ | \\ -)', 'edges'],
+    ['Flechas ∇I', 'vectors'],
+    ['Magnitud |G|', 'magnitude']
+  ]) {
+    const boton = vistas.getByRole('button', { name: nombre });
+    await boton.click();
+    await expect(boton).toHaveAttribute('aria-pressed', 'true');
+    await expect(codigo).toContainText(`modo=${modo}`);
+    await expect(comandoCli(page)).toContainText(`--mode ${modo}`);
+    expect(await contarPixelesDibujados(page)).toBeGreaterThan(1_000);
+  }
+
+  await vistas.getByRole('button', { name: 'Sobel + Color' }).click();
+  await expect(codigo).toContainText('modo=combined');
+  await expect(comandoCli(page)).not.toContainText('--mode');
+  sinErrores();
+});
+
+test('los parámetros de cv2.Sobel actualizan la rejilla, el código y el comando', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const cli = comandoCli(page);
+
+  await moverDeslizador(page, '#slider-cols', 120);
+  await expect(page.locator('#val-cols')).toHaveText('120 cols');
+  await expect(page.locator('#terminal-dim-label')).toHaveText(/^120×\d+$/);
+  await expect(cli).toContainText('--width 120');
+  await expect(page.locator('#live-code-lines')).toContainText('resize(img, (120,');
+
+  await moverDeslizador(page, '#slider-threshold', 80);
+  await expect(page.locator('#val-threshold')).toHaveText('80');
+  await expect(cli).toContainText('--threshold 80');
+
+  await page.locator('#select-kernel').selectOption('5');
+  await expect(page.locator('#kernel-tag-label')).toHaveText('ksize=5 (5×5)');
+  await expect(page.locator('#kernels-matrix-view .matrix-cell')).toHaveCount(50);
+  await expect(cli).toContainText('--ksize 5');
+
+  await page.locator('#select-kernel').selectOption('scharr');
+  await expect(page.locator('#kernel-tag-label')).toHaveText('ksize=-1 (3×3)');
+  await expect(cli).toContainText('--ksize -1');
+
+  await moverDeslizador(page, '#slider-saturation', 1.5);
+  await expect(page.locator('#val-saturation')).toHaveText('1.50×');
+  await expect(cli).toContainText('--saturation 1.5');
+
+  await moverDeslizador(page, '#slider-contrast', 1.3);
+  await expect(page.locator('#val-contrast')).toHaveText('1.30×');
+  await expect(cli).toContainText('--contrast 1.3');
+
+  await page.locator('#select-ramp').selectOption('blocks');
+  await expect(cli).toContainText('--ramp blocks');
+  await expect(page.locator('#live-code-lines')).toContainText('░▒▓█');
+  sinErrores();
+});
+
+test('clic en una línea de código lleva al paso que explica', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const foco = page.locator('#btn-toggle-code-focus');
+  // En una laptop arranca en modo foco (3 líneas): pedimos ver las 12
+  if ((await foco.getAttribute('aria-pressed')) === 'false') await foco.click();
+  await expect(page.locator('#live-code-lines')).not.toHaveClass(/is-focus/);
+
+  await page.locator('[data-stage="sobel_y"]').click();
+  await expect(pasoActual(page)).toHaveAttribute('aria-valuetext', 'Paso 3 de 5: Escáner Gy');
+  await expect(page.locator('#code-plain-explainer-text')).toContainText('Línea 07');
+
+  await page.locator('[data-stage="mag"]').click();
+  await expect(page.getByRole('button', { name: 'Magnitud |G|' })).toHaveAttribute('aria-pressed', 'true');
+  sinErrores();
+});
+
+test('el menú Exportar se abre, se recorre con el teclado y se cierra con Escape', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const boton = page.locator('#btn-export-menu');
+  const menu = page.getByRole('menu');
+
+  await boton.click();
+  await expect(menu).toBeVisible();
+  await expect(boton).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('menuitem').first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: /Exportar GIF/ })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(boton).toBeFocused();
+
+  await boton.click();
+  await page.locator('#ascii-canvas').click({ position: { x: 5, y: 5 } });
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#btn-download-py')).toHaveAttribute('href', './ave_del_paraiso_sobel.py');
+  sinErrores();
+});
+
+test('copia al portapapeles el arte ASCII, el ANSI, el script Python y el comando', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const menu = page.locator('#btn-export-menu');
+
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Arte ASCII (texto plano)' }).click();
+  await expect(page.locator('#toast-msg')).toContainText('Arte ASCII copiado');
+  const texto = await leerPortapapeles(page);
+  expect(texto.split('\n')).toHaveLength(53);
+  expect(texto).toMatch(/[|/\\-]/);
+
+  await menu.click();
+  await page.getByRole('menuitem', { name: /ASCII con color ANSI/ }).click();
+  expect(await leerPortapapeles(page)).toContain('\x1b[38;2;');
+
+  await menu.click();
+  await page.getByRole('menuitem', { name: /Script Python/ }).click();
+  const script = await leerPortapapeles(page);
+  expect(script).toContain('WIDTH = 88');
+  expect(script).toContain('EDGE_THRESHOLD = 52');
+  expect(script).toContain('cv2.Sobel(blurred, cv2.CV_64F, 1, 0, ksize=SOBEL_KSIZE)');
+
+  await page.getByRole('button', { name: 'Copiar CLI' }).click();
+  expect(await leerPortapapeles(page)).toMatch(/^python3 ave_del_paraiso_sobel\.py --width 88 --threshold 52/);
+  sinErrores();
+});
+
+test('exporta un GIF animado vertical 9:16', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { sinErrores } = await abrirEstudio(page);
+  await page.locator('#btn-export-menu').click();
+  const descarga = page.waitForEvent('download', { timeout: 80_000 });
+  await page.getByRole('menuitem', { name: /Exportar GIF/ }).click();
+  const archivo = await descarga;
+  expect(archivo.suggestedFilename()).toBe('ave-del-paraiso-sobel-9x16.gif');
+  const ruta = await archivo.path();
+  const { readFile } = await import('node:fs/promises');
+  const bytes = await readFile(ruta);
+  expect(bytes.subarray(0, 6).toString('latin1')).toBe('GIF89a');
+  expect(bytes.length).toBeGreaterThan(20_000);
+  await expect(page.locator('#toast-msg')).toContainText('GIF 9:16 descargado');
+  await expect(page.locator('#btn-export-menu')).toBeEnabled();
+  sinErrores();
+});
+
+test('el modo texto muestra el arte como texto seleccionable', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const boton = page.getByRole('button', { name: 'Seleccionar texto' });
+  await boton.click();
+  await expect(boton).toHaveAttribute('aria-pressed', 'true');
+  const pre = page.locator('#ascii-pre');
+  await expect(pre).toBeVisible();
+  await expect(page.locator('#ascii-canvas')).toBeHidden();
+  expect((await pre.textContent()).split('\n')).toHaveLength(53);
+
+  await boton.click();
+  await expect(pre).toBeHidden();
+  await expect(page.locator('#ascii-canvas')).toBeVisible();
+  await esperarFlorDibujada(page);
+  sinErrores();
+});
+
+test('subir una imagen la convierte en arte ASCII', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  await page.locator('#input-upload-image').setInputFiles('public/ave-del-paraiso.jpg');
+  await expect(page.locator('#toast-msg')).toContainText('Imagen cargada');
+  await expect(page.locator('#live-code-lines')).toContainText("'custom_flower.jpg'");
+  await expect(page.locator('[data-source].active')).toHaveCount(0);
+  await esperarFlorDibujada(page);
+  sinErrores();
+});
+
+test('la flor cinética 2D se dibuja sin foto y vuelve a la foto real', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  await page.getByRole('button', { name: 'Flor Cinética 2D' }).click();
+  await expect(page.getByRole('radio', { name: 'Floración' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#live-code-lines')).toContainText('procedural_strelitzia()');
+  await esperarFlorDibujada(page);
+
+  await page.getByRole('button', { name: 'Foto Estudio HD' }).click();
+  await expect(page.locator('#btn-src-photo')).toHaveClass(/active/);
+  await expect(page.locator('#live-code-lines')).toContainText("'public/ave-del-paraiso.jpg'");
+  sinErrores();
+});
+
+test('la cámara simulada se enciende con la insignia EN VIVO y se apaga', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const insignia = page.locator('#live-camera-badge');
+
+  await page.locator('#btn-toggle-camera').click();
+  await expect(insignia).toBeVisible();
+  await expect(insignia).toContainText('En vivo');
+  await expect(page.locator('#pip-title')).toHaveText('Tu cámara');
+  await expect(page.locator('#btn-toggle-camera')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('radio', { name: 'Cortina' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#live-code-lines')).toContainText('VideoCapture');
+  await expect(page.locator('body')).toHaveClass(/is-live-camera/);
+
+  await page.getByRole('button', { name: 'Flor Viva' }).click();
+  await expect(insignia).toContainText('En pausa');
+  await page.getByRole('button', { name: 'Flor en pausa' }).click();
+  await expect(insignia).toContainText('En vivo');
+
+  await page.getByRole('button', { name: 'Apagar la cámara' }).first().click();
+  await expect(insignia).toBeHidden();
+  await expect(page.locator('#pip-title')).toHaveText('Foto Original');
+  await expect(page.locator('#btn-src-photo')).toHaveClass(/active/);
+  await expect(page.locator('body')).not.toHaveClass(/is-live-camera/);
+  sinErrores();
+});
+
+test('atajos de teclado: N brillo neón, F pantalla completa, Espacio pausa', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const neon = page.locator('#btn-toggle-neon');
+  await expect(neon).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('body').press('n');
+  await expect(neon).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#ascii-viewport-wrapper')).not.toHaveClass(/neon-on/);
+  expect(await page.evaluate(() => localStorage.getItem('ave-sobel-neon-v1'))).toBe('0');
+
+  await page.reload();
+  await esperarFlorDibujada(page);
+  await expect(neon).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('body').press('N');
+  await expect(neon).toHaveAttribute('aria-pressed', 'true');
+
+  await page.locator('body').press('f');
+  await expect(page.locator('body')).toHaveClass(/is-immersive/);
+  await page.locator('body').press('Escape');
+  await expect(page.locator('body')).not.toHaveClass(/is-immersive/);
+
+  const play = page.locator('#btn-story-autoplay');
+  await expect(play).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('body').press(' ');
+  await expect(play).toHaveAttribute('aria-pressed', 'false');
+  sinErrores();
+});
+
+test('Flor Viva pausa el movimiento y 9:16 cambia el encuadre', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const flor = page.locator('#btn-toggle-motion');
+  await flor.click();
+  await expect(flor).toHaveText('Flor en pausa');
+  await expect(flor).toHaveAttribute('aria-pressed', 'false');
+  await flor.click();
+  await expect(flor).toHaveText('Flor Viva');
+
+  const vertical = page.locator('#btn-toggle-framing');
+  await vertical.click();
+  await expect(vertical).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#studio-workspace')).toHaveClass(/vertical-framing/);
+  await vertical.click();
+  await expect(page.locator('#studio-workspace')).not.toHaveClass(/vertical-framing/);
+  sinErrores();
+});
+
+test('la lupa Rayos X sigue al cursor sobre la flor', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  await pausarHistoria(page);
+  const canvas = page.locator('#ascii-canvas');
+  const caja = await canvas.boundingBox();
+  await page.mouse.move(caja.x + caja.width * 0.46, caja.y + caja.height * 0.44);
+  const lupa = page.locator('#xray-lens-card');
+  await expect(lupa).toBeVisible();
+  await expect(page.locator('#xray-coord-label')).toHaveText(/^celda \(\d+, \d+\)$/);
+  await expect(page.locator('#xray-angle-text')).toHaveText(/^Gx:-?\d+ {2}Gy:-?\d+ {2}θ:\d+°$/);
+
+  await page.mouse.move(caja.x - 40, caja.y - 40);
+  await expect(lupa).toBeHidden();
+  sinErrores();
+});
+
+test('con movimiento reducido la historia no avanza sola', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page, { movimientoReducido: true });
+  await page.waitForTimeout(3_500);
+  await expect(pasoActual(page)).toHaveAttribute('aria-valuetext', /^Paso 1 de 5/);
+  sinErrores();
+});
