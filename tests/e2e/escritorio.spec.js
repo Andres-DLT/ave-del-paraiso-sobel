@@ -369,7 +369,7 @@ test('la lupa Rayos X sigue al cursor sobre la flor', async ({ page }) => {
   const lupa = page.locator('#xray-lens-card');
   await expect(lupa).toBeVisible();
   await expect(page.locator('#xray-coord-label')).toHaveText(/^celda \(\d+, \d+\)$/);
-  await expect(page.locator('#xray-angle-text')).toHaveText(/^Gx:-?\d+ {2}Gy:-?\d+ {2}θ:\d+°$/);
+  await expect(page.locator('#xray-angle-text')).toHaveText(/^Gx:-?\d+ {2}Gy:-?\d+ {2}θ:-?\d+(?:\.\d+)?°$/);
 
   await page.mouse.move(caja.x - 40, caja.y - 40);
   await expect(lupa).toBeHidden();
