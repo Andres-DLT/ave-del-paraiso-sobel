@@ -57,6 +57,9 @@ export function buildShellHTML() {
                 Exportar GIF animado <small>432×768</small>
               </button>
               <div class="menu-section-label">Copiar</div>
+              <button type="button" class="menu-item" role="menuitem" id="btn-copy-link">
+                Enlace con tus ajustes <small>para compartir</small>
+              </button>
               <button type="button" class="menu-item" role="menuitem" id="btn-copy-ascii">
                 Arte ASCII (texto plano)
               </button>
@@ -67,6 +70,9 @@ export function buildShellHTML() {
                 Script Python <small>con tus parámetros</small>
               </button>
               <div class="menu-section-label">Descargar</div>
+              <button type="button" class="menu-item" role="menuitem" id="btn-export-png">
+                Imagen PNG <small>alta resolución</small>
+              </button>
               <a
                 class="menu-item"
                 role="menuitem"
@@ -105,16 +111,16 @@ export function buildShellHTML() {
               <span class="float-divider" aria-hidden="true"></span>
 
               <div class="view-mode-tabs" role="group" aria-label="Modo de visualización">
-                <button type="button" class="mode-tab active" data-view-mode="combined" id="tab-mode-combined" aria-pressed="true" aria-label="Sobel + Color" title="Sobel + Color: bordes direccionales y relleno de luz a 24 bits">
+                <button type="button" class="mode-tab${state.viewMode === 'combined' ? ' active' : ''}" data-view-mode="combined" id="tab-mode-combined" aria-pressed="${state.viewMode === 'combined'}" aria-label="Sobel + Color" title="Sobel + Color: bordes direccionales y relleno de luz a 24 bits">
                   <span class="view-glyph" aria-hidden="true">@</span><span class="view-label">Color</span>
                 </button>
-                <button type="button" class="mode-tab" data-view-mode="edges" id="tab-mode-edges" aria-pressed="false" aria-label="Trazos (/ | \\ -)" title="Trazos: solo los bordes (/ | \\ -)">
+                <button type="button" class="mode-tab${state.viewMode === 'edges' ? ' active' : ''}" data-view-mode="edges" id="tab-mode-edges" aria-pressed="${state.viewMode === 'edges'}" aria-label="Trazos (/ | \\ -)" title="Trazos: solo los bordes (/ | \\ -)">
                   <span class="view-glyph" aria-hidden="true">/</span><span class="view-label">Trazos</span>
                 </button>
-                <button type="button" class="mode-tab" data-view-mode="vectors" id="tab-mode-vectors" aria-pressed="false" aria-label="Flechas ∇I" title="Flechas: dirección del gradiente ∇I (→ ↗ ↑)">
+                <button type="button" class="mode-tab${state.viewMode === 'vectors' ? ' active' : ''}" data-view-mode="vectors" id="tab-mode-vectors" aria-pressed="${state.viewMode === 'vectors'}" aria-label="Flechas ∇I" title="Flechas: dirección del gradiente ∇I (→ ↗ ↑)">
                   <span class="view-glyph" aria-hidden="true">↗</span><span class="view-label">Flechas</span>
                 </button>
-                <button type="button" class="mode-tab" data-view-mode="magnitude" id="tab-mode-magnitude" aria-pressed="false" aria-label="Magnitud |G|" title="Magnitud |G|: fuerza del borde">
+                <button type="button" class="mode-tab${state.viewMode === 'magnitude' ? ' active' : ''}" data-view-mode="magnitude" id="tab-mode-magnitude" aria-pressed="${state.viewMode === 'magnitude'}" aria-label="Magnitud |G|" title="Magnitud |G|: fuerza del borde">
                   <span class="view-glyph" aria-hidden="true">|G|</span><span class="view-label">Magnitud</span>
                 </button>
               </div>
@@ -339,6 +345,7 @@ export function buildShellHTML() {
               <span>Subir otra flor / imagen...</span>
               <input type="file" id="input-upload-image" accept="image/*" hidden />
             </label>
+            <p class="source-note upload-hint">También puedes arrastrar una imagen a la página o pegarla con Ctrl+V.</p>
           </div>
 
           <div class="panel-card">
@@ -455,6 +462,12 @@ export function buildShellHTML() {
       </nav>
 
       <div class="toast-msg" id="toast-msg" role="status" aria-live="polite"></div>
+      <div class="drop-overlay" id="drop-overlay" hidden>
+        <div class="drop-overlay-card">
+          <strong>Suelta la imagen</strong>
+          <span>y cv2.Sobel la convierte en arte ASCII</span>
+        </div>
+      </div>
     </div>
   `;
 }
