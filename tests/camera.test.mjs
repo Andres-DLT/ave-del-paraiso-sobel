@@ -57,6 +57,9 @@ test('UX/UI: botón de cámara en la barra flotante, fuente "Cámara en vivo" co
   assert.match(mainJs, /function pullCameraFrame/);
   assert.match(mainJs, /cv2\.<span class="tok-fn">VideoCapture<\/span>/);
   assert.match(styleCss, /\.live-badge/);
+  // Las etiquetas de la cortina bajan en vez de quedar tapadas por la insignia EN VIVO
+  assert.match(mainJs, /function measureLiveBadge/);
+  assert.match(mainJs, /targetLabelY = Math\.round\(badge\.bottom \+ 6\)/);
 
   // La cámara se apaga al ocultar la pestaña y el video oculto queda en la página (Safari en iPhone)
   assert.match(mainJs, /setPaused\(document\.hidden\)/);
