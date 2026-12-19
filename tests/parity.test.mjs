@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
-import {
-  CHAR_RAMPS,
-  KERNEL_PRESETS,
-  computeSobelAsciiGridFromRgba,
-  gridToPlainText
-} from '../src/sobelEngine.js';
+import { CHAR_RAMPS, KERNEL_PRESETS, computeSobelAsciiGridFromRgba, gridToPlainText } from '../src/sobelEngine.js';
 
 function loadPythonBatchSnapshots() {
   const pyCode = `
@@ -100,6 +95,7 @@ for (const kernelKey of ['3', '5', 'scharr']) {
 }
 
 import { readFileSync } from 'node:fs';
+import { readStudioSource } from './studioSource.mjs';
 
 for (const rampKey of Object.keys(CHAR_RAMPS)) {
   test(`Paridad JS vs Python para rampa de densidad "${rampKey}"`, () => {
@@ -120,7 +116,7 @@ for (const rampKey of Object.keys(CHAR_RAMPS)) {
 }
 
 test('UX/UI: cabecera limpia con menú Exportar, barra flotante, reproductor con línea de tiempo, pantalla completa, brillo neón, código plegable, lupa dinámica, pestañas móviles, sin emojis ni restos de vm-lab', () => {
-  const mainJs = readFileSync(new URL('../src/main.js', import.meta.url), 'utf-8');
+  const mainJs = readStudioSource();
   const styleCss = readFileSync(new URL('../src/style.css', import.meta.url), 'utf-8');
   const exporterJs = readFileSync(new URL('../src/exporter.js', import.meta.url), 'utf-8');
   const pyScript = readFileSync(new URL('../ave_del_paraiso_sobel.py', import.meta.url), 'utf-8');
@@ -171,7 +167,7 @@ test('UX/UI: cabecera limpia con menú Exportar, barra flotante, reproductor con
   assert.match(styleCss, /@media \(prefers-reduced-motion: reduce\)/);
 
   // 6. Cero emojis en la UI y cero referencias a vm-lab / vmDashboard
-  const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{23E9}-\u{23FA}\u{FE0F}]/u;
+  const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{23E9}-\u{23FA}]|\u{FE0F}/u;
   assert.doesNotMatch(mainJs, emojiRegex);
   assert.doesNotMatch(styleCss, emojiRegex);
   assert.doesNotMatch(exporterJs, emojiRegex);
@@ -179,5 +175,3 @@ test('UX/UI: cabecera limpia con menú Exportar, barra flotante, reproductor con
   assert.doesNotMatch(mainJs, /vm-lab|vmDashboard/i);
   assert.doesNotMatch(styleCss, /\.vm-/);
 });
-
-

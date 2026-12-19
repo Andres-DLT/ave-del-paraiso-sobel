@@ -1,0 +1,2 @@
+# Herramientas de desarrollo para Python (revisión y formato del script)
+ruff==0.16.9
