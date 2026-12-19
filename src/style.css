@@ -417,6 +417,27 @@ body {
   display: block;
 }
 
+/* Zoom: el nivel (2×, 3×) aparece como una pequeña insignia sobre la lupa */
+.tool-btn.tool-zoom {
+  position: relative;
+}
+
+.tool-zoom .zoom-level {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  padding: 0 3px;
+  border-radius: 6px;
+  background: var(--strelitzia-gold);
+  color: #090b10;
+  font: 800 0.58rem/1.35 var(--font-mono);
+  pointer-events: none;
+}
+
+.tool-zoom .zoom-level:empty {
+  display: none;
+}
+
 #btn-toggle-immersive .icon-exit,
 body.is-immersive #btn-toggle-immersive .icon-enter {
   display: none;
@@ -2249,5 +2270,12 @@ body.is-immersive .sobel-split-stage.is-idle-ui .ascii-canvas {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Teléfonos angostos (360 px): las vistas y las herramientas caben en una sola fila */
+@media (max-width: 380px) {
+  .tool-btn {
+    width: 28px;
   }
 }

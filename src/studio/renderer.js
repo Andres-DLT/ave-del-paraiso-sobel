@@ -6,6 +6,7 @@ import { L } from './i18n.js';
 import { computeAvailableCanvasHeight, isMobileViewport, liveBadgeBox } from './layout.js';
 import { reducedMotion } from './preferences.js';
 import { state } from './state.js';
+import { zoomGeometry } from './zoom.js';
 
 const CURTAIN_HANDLE_RADIUS = 16;
 // Altura actual de las etiquetas de la cortina: se deslizan (no saltan) al bajar o subir
@@ -73,19 +74,46 @@ export function drawAsciiGridToCanvas() {
   // Fondo transparente: la flor flota sobre el brillo ambiental del escenario
   ctx.clearRect(0, 0, logicalW, logicalH);
 
-  const innerW = cols * baseCharW;
-  const innerH = rows * baseCharH;
+  // Rectángulo visible de la flor (sin zoom) y rejilla dibujada: con zoom la rejilla es más grande
+  // y se desplaza según el foco, pero el lienzo, la cortina y sus etiquetas siguen en lo visible.
+  const geo = zoomGeometry({
+    padX,
+    padY,
+    cols,
+    rows,
+    charW: baseCharW,
+    charH: baseCharH,
+    zoom: state.zoom,
+    focusX: state.zoomFocus.x,
+    focusY: state.zoomFocus.y
+  });
+  const { view } = geo;
+  const zoomed = geo.zoom > 1;
+  const gridX = geo.x;
+  const gridY = geo.y;
+  const cellW = geo.charW;
+  const cellH = geo.charH;
+  const innerW = geo.w;
+  const innerH = geo.h;
 
   const refCanvas = getSampledReferenceCanvas() || state.sourceCanvas;
   const curtainRatio = computeEffectiveCurtainRatio();
-  const splitX = curtainRatio > 0.01 ? padX + innerW * curtainRatio : -1;
+  const splitX = curtainRatio > 0.01 ? view.x + view.w * curtainRatio : -1;
+
+  // Con zoom, la flor no se sale del rectángulo visible
+  if (zoomed) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(view.x, view.y, view.w, view.h);
+    ctx.clip();
+  }
 
   // Foto de referencia a resolución completa (con la misma brisa que el ASCII); si no hay fuente, la muestreada
   const drawReferencePhoto = () => {
     const hdOk = drawReferencePhotoHD(
       ctx,
-      padX,
-      padY,
+      gridX,
+      gridY,
       innerW,
       innerH,
       state.gridData,
@@ -94,7 +122,7 @@ export function drawAsciiGridToCanvas() {
       state.sourceVersion
     );
     if (!hdOk) {
-      ctx.drawImage(refCanvas, padX, padY, innerW, innerH);
+      ctx.drawImage(refCanvas, gridX, gridY, innerW, innerH);
     }
   };
 
@@ -102,7 +130,7 @@ export function drawAsciiGridToCanvas() {
   if (refCanvas && state.choreography === 'story' && (state.storyAct === 2 || state.storyAct === 3)) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(padX, padY, innerW, innerH);
+    ctx.rect(gridX, gridY, innerW, innerH);
     ctx.clip();
     ctx.globalAlpha = 0.26;
     drawReferencePhoto();
@@ -110,22 +138,22 @@ export function drawAsciiGridToCanvas() {
   }
 
   // Si la cortina Foto Original <-> ASCII está activa, dibujar la foto HD en el lado izquierdo
-  if (refCanvas && splitX > padX + 2) {
+  if (refCanvas && splitX > view.x + 2) {
     ctx.save();
     ctx.beginPath();
-    ctx.rect(padX, padY, splitX - padX, innerH);
+    ctx.rect(view.x, view.y, splitX - view.x, view.h);
     ctx.clip();
     drawReferencePhoto();
 
     // Superponer vectores direccionales tenues en la franja cercana a la cortina para conectar Foto -> Sobel
-    const vectorBandLeft = Math.max(padX, splitX - baseCharW * 7);
-    ctx.font = `700 ${Math.max(7, Math.round(baseCharH * 0.78))}px "JetBrains Mono", monospace`;
+    const vectorBandLeft = Math.max(view.x, splitX - cellW * 7);
+    ctx.font = `700 ${Math.max(7, Math.round(cellH * 0.78))}px "JetBrains Mono", monospace`;
     ctx.textBaseline = 'top';
     for (let y = 0; y < rows; y += 2) {
       const row = grid[y];
-      const py = padY + y * baseCharH;
+      const py = gridY + y * cellH;
       for (let x = 0; x < cols; x += 2) {
-        const px = padX + x * baseCharW;
+        const px = gridX + x * cellW;
         if (px >= vectorBandLeft && px < splitX - 2) {
           const cell = row[x];
           if (cell.isEdge && cell.arrowChar !== ' ') {
@@ -138,7 +166,7 @@ export function drawAsciiGridToCanvas() {
     ctx.restore();
   }
 
-  ctx.font = `600 ${Math.max(6, Math.round(baseCharH * 0.82))}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.font = `600 ${Math.max(6, Math.round(cellH * 0.82))}px "JetBrains Mono", ui-monospace, monospace`;
   ctx.textBaseline = 'top';
 
   // Pulso bioluminiscente viajando por las nervaduras desde el corazón de la espata
@@ -150,11 +178,14 @@ export function drawAsciiGridToCanvas() {
 
   for (let y = 0; y < rows; y++) {
     const row = grid[y];
-    const py = padY + y * baseCharH;
+    const py = gridY + y * cellH;
+    // Con zoom solo se dibujan las celdas que caen en lo visible
+    if (zoomed && (py + cellH < view.y || py > view.y + view.h)) continue;
 
     for (let x = 0; x < cols; x++) {
-      const px = padX + x * baseCharW;
-      if (splitX > padX && px < splitX - baseCharW * 0.45) {
+      const px = gridX + x * cellW;
+      if (zoomed && (px + cellW < view.x || px > view.x + view.w)) continue;
+      if (splitX > view.x && px < splitX - cellW * 0.45) {
         continue;
       }
 
@@ -252,11 +283,11 @@ export function drawAsciiGridToCanvas() {
 
   // Dibujar partículas bioluminiscentes de polen ASCII flotando desde la cresta
   if (state.pollenParticles.length > 0) {
-    ctx.font = `700 ${Math.max(9, Math.round(baseCharH * 0.92))}px "JetBrains Mono", monospace`;
+    ctx.font = `700 ${Math.max(9, Math.round(cellH * 0.92))}px "JetBrains Mono", monospace`;
     for (let i = 0; i < state.pollenParticles.length; i++) {
       const p = state.pollenParticles[i];
-      const px = padX + p.x * innerW;
-      const py = padY + p.y * innerH;
+      const px = gridX + p.x * innerW;
+      const py = gridY + p.y * innerH;
       if (px < splitX + 6) continue;
       const alpha = 0.45 + 0.55 * Math.sin(state.phase * 2.4 + p.phase);
       ctx.fillStyle = `rgba(${p.rgb[0]}, ${p.rgb[1]}, ${p.rgb[2]}, ${alpha.toFixed(2)})`;
@@ -264,26 +295,44 @@ export function drawAsciiGridToCanvas() {
     }
   }
 
+  // Retícula de inspección del kernel Sobel al pasar el cursor
+  if (state.hoveredCell) {
+    const { col, row } = state.hoveredCell;
+    const preset = KERNEL_PRESETS[state.kernelKey] || KERNEL_PRESETS['3'];
+    const kDim = preset.size || 3;
+    const kHalf = (kDim - 1) >> 1;
+    if (col >= 0 && col < cols && row >= 0 && row < rows) {
+      const rx = gridX + (col - kHalf) * cellW - 1;
+      const ry = gridY + (row - kHalf) * cellH - 1;
+      ctx.strokeStyle = 'rgba(250, 204, 46, 0.9)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(rx, ry, cellW * kDim + 2, cellH * kDim + 2);
+    }
+  }
+
+  if (zoomed) ctx.restore();
+
   // Dibujar línea divisoria y tirador de la Cortina Interactiva Foto <-> ASCII
-  if (splitX > padX + 4 && splitX < padX + innerW - 4) {
-    const grad = ctx.createLinearGradient(0, padY, 0, padY + innerH);
+  const curtainVisible = splitX > view.x + 4 && splitX < view.x + view.w - 4;
+  if (curtainVisible) {
+    const grad = ctx.createLinearGradient(0, view.y, 0, view.y + view.h);
     grad.addColorStop(0, 'rgba(250, 122, 37, 0.2)');
     grad.addColorStop(0.5, 'rgba(250, 204, 46, 0.98)');
     grad.addColorStop(1, 'rgba(59, 130, 246, 0.2)');
     ctx.strokeStyle = grad;
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(splitX, padY);
-    ctx.lineTo(splitX, padY + innerH);
+    ctx.moveTo(splitX, view.y);
+    ctx.lineTo(splitX, view.y + view.h);
     ctx.stroke();
 
     // Etiquetas "FOTO HD" (o "CÁMARA") | "ASCII Sobel"
     ctx.font = `700 11px "JetBrains Mono", monospace`;
     ctx.textBaseline = 'middle';
-    const showLeftLabel = splitX > padX + 95;
-    const showRightLabel = splitX < padX + innerW - 125;
+    const showLeftLabel = splitX > view.x + 95;
+    const showRightLabel = splitX < view.x + view.w - 125;
     // Si la insignia EN VIVO taparía alguna etiqueta, las dos bajan juntas justo debajo de ella
-    const topY = padY + 10;
+    const topY = view.y + 10;
     let targetLabelY = topY;
     const badge = state.sourceType === 'camera' ? liveBadgeBox : null;
     if (badge) {
@@ -323,7 +372,7 @@ export function drawAsciiGridToCanvas() {
     }
 
     // Tirador central circular (arrastrable siempre que la cortina esté visible)
-    const handleY = padY + innerH * 0.5;
+    const handleY = view.y + view.h * 0.5;
     const handleR = CURTAIN_HANDLE_RADIUS;
     if (!state.curtainHintSeen && (state.choreography === 'curtain' || state.curtainEnabled)) {
       const pulseT = (performance.now() % 1400) / 1400;
@@ -346,27 +395,12 @@ export function drawAsciiGridToCanvas() {
     ctx.fillText('↔', splitX, handleY + 0.5);
     ctx.textAlign = 'start';
   }
-  canvas.dataset.splitX = String(splitX > padX + 4 && splitX < padX + innerW - 4 ? splitX : -1);
-  canvas.dataset.handleY = String(padY + innerH * 0.5);
-
-  // Retícula de inspección del kernel Sobel al pasar el cursor
-  if (state.hoveredCell) {
-    const { col, row } = state.hoveredCell;
-    const preset = KERNEL_PRESETS[state.kernelKey] || KERNEL_PRESETS['3'];
-    const kDim = preset.size || 3;
-    const kHalf = (kDim - 1) >> 1;
-    if (col >= 0 && col < cols && row >= 0 && row < rows) {
-      const rx = padX + (col - kHalf) * baseCharW - 1;
-      const ry = padY + (row - kHalf) * baseCharH - 1;
-      ctx.strokeStyle = 'rgba(250, 204, 46, 0.9)';
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(rx, ry, baseCharW * kDim + 2, baseCharH * kDim + 2);
-    }
-  }
+  canvas.dataset.splitX = String(curtainVisible ? splitX : -1);
+  canvas.dataset.handleY = String(view.y + view.h * 0.5);
 
   ctx.restore();
 
-  updateGlowLayer(canvas, splitX > padX + 2 ? splitX : -1, dpr, baseCharW);
+  updateGlowLayer(canvas, splitX > view.x + 2 ? splitX : -1, dpr, cellW);
 
   canvas.dataset.charW = String(baseCharW);
   canvas.dataset.charH = String(baseCharH);

@@ -28,6 +28,7 @@ export const ICONS = {
     { fill: false }
   ),
   text: svgIcon('<path d="M5 7V5h14v2M12 5v14M9 19h6"/>', { fill: false }),
+  zoom: svgIcon('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/>', { fill: false }),
   expand: svgIcon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', { fill: false }),
   collapse: svgIcon('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', { fill: false }),
   camera: svgIcon(

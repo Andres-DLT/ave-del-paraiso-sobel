@@ -78,11 +78,12 @@ La aplicación web reproduce con paridad matemática exacta el pipeline de `cv2.
 - **Tu propia imagen**: con el botón `Subir otra flor / imagen…`, arrastrándola sobre la página o pegándola con `Ctrl+V` (`Cmd+V` en Mac).
 - **Recorte de fondo**: el control `Recorte de fondo` borra el fondo donde no hay bordes, para que la cámara o tus fotos no se llenen de puntos. Con `Tipo de fondo: Claro` recorta lo más claro (papel, pared blanca) en lugar de lo más oscuro. Equivale a `--bg-cutoff` y `--background` en el script.
 - **Escenario tipo Reproductor de Video**:
-  - **Barra Flotante Translúcida**: Modos (`Historia` | `Floración` | `Cortina` | `Pulso`), vistas (`Color` | `Trazos` | `Flechas` | `Magnitud`) y herramientas (onda, brillo neón, modo texto, pantalla completa) en una sola barra de cristal sobre la flor, que se atenúa cuando no mueves el cursor.
+  - **Barra Flotante Translúcida**: Modos (`Historia` | `Floración` | `Cortina` | `Pulso`), vistas (`Color` | `Trazos` | `Flechas` | `Magnitud`) y herramientas (cámara, onda, brillo neón, zoom, modo texto, pantalla completa) en una sola barra de cristal sobre la flor, que se atenúa cuando no mueves el cursor.
   - **Línea de Tiempo con 5 Capítulos**: Botón `Play/Pausa` y una barra que puedes arrastrar o tocar para saltar entre los pasos (**1. Foto real** → **2. Escáner $G_x$ (`|`)** → **3. Escáner $G_y$ (`-`)** → **4. Brújula (`/ | \ -`)** → **5. Floración**). El paso actual aparece como subtítulo bajo la flor.
+  - **Zoom 1× · 2× · 3×**: la lupa de la barra acerca la flor dentro del mismo escenario; al mover el cursor (o el dedo) se recorre de cerca, y la lupa Rayos X sigue señalando la celda que ves. Sirve para leer los caracteres con muchas columnas. También con `+` / `−` (`0` vuelve a 1×) y `Ctrl` + rueda o pellizcando el trackpad. Con caracteres pequeños el brillo neón se suaviza para no tapar las letras.
   - **Modo Inmersivo**: La flor a pantalla completa, sin paneles; la barra y el reproductor desaparecen si no mueves el cursor.
   - **Brillo Neón**: Halo luminoso y líneas de barrido sobre los caracteres ASCII (la foto real de la cortina no brilla). Se recuerda entre visitas.
-  - **Atajos de Teclado**: `Espacio` reproduce o pausa, `←` / `→` cambian de paso, `F` pantalla completa, `N` brillo neón y `Esc` sale de pantalla completa.
+  - **Atajos de Teclado**: `Espacio` reproduce o pausa, `←` / `→` cambian de paso, `F` pantalla completa, `N` brillo neón, `+` / `−` / `0` zoom y `Esc` sale de pantalla completa.
   - **Gestos Separados (Cortina `↔` vs. Onda Vectorial `Onda`)**: Arrastrar el asa central `↔` (con pulso de bienvenida y cursor `ew-resize`) desliza la cortina Foto HD ↔ Arte ASCII sin disparar ondas accidentales; hacer clic o tocar cualquier pétalo lanza una **Onda de Choque Vectorial**.
   - **Lupa Rayos X Dinámica (`Lupa Rayos X cv2.Sobel`)**: Sigue suavemente al cursor cambiando de lado cerca de los bordes para no tapar nunca la flor, y en pantallas táctiles/móviles se acopla debajo del lienzo (en el teléfono ocupa el lugar del subtítulo mientras tocas la flor).
 - **Cámara en Vivo (Tú en Arte ASCII)**:
@@ -144,15 +145,17 @@ ruff check . && ruff format --check .
   - [`stage.js`](src/studio/stage.js), [`events.js`](src/studio/events.js), [`actions.js`](src/studio/actions.js) — Controles del escenario, conexión de botones y atajos, copiar, exportar (video, GIF y PNG) y Python real.
   - [`shareLink.js`](src/studio/shareLink.js), [`imageDrop.js`](src/studio/imageDrop.js) — Enlace con tus ajustes en la URL, y subir imagen arrastrándola o pegándola.
   - [`preferences.js`](src/studio/preferences.js), [`toast.js`](src/studio/toast.js) — Almacenamiento local, movimiento reducido y avisos.
+  - [`zoom.js`](src/studio/zoom.js) — Zoom del escenario: dónde se dibuja la rejilla agrandada según el foco que sigue al cursor.
   - [`i18n.js`](src/studio/i18n.js) — Idioma de la página (español o inglés): cada texto se escribe en los dos idiomas donde se usa, con `L('Pausar', 'Pause')`.
 - [`tests/parity.test.mjs`](tests/parity.test.mjs) — Suite de pruebas automatizadas (`node --test`) que valida la paridad bit a bit entre JS y Python OpenCV.
 - [`tests/shareLink.test.mjs`](tests/shareLink.test.mjs) — Lectura y escritura del enlace con ajustes: valores fuera de rango, nombres iguales a las opciones del script y otros datos de la dirección.
 - [`tests/defaults.test.mjs`](tests/defaults.test.mjs) — Comprueba que el script y la web usan los mismos valores por defecto, que el `argparse` del script entiende el comando de «Copiar CLI» y que el script exportado se ejecuta.
+- [`tests/zoom.test.mjs`](tests/zoom.test.mjs) — Niveles de zoom y geometría de la rejilla agrandada (sin huecos en las orillas).
 - [`tests/i18n.test.mjs`](tests/i18n.test.mjs) — Cómo se elige el idioma: `?lang=`, la elección guardada y el idioma del navegador.
 - [`tests/warp.test.mjs`](tests/warp.test.mjs) — Pruebas del dibujo de la foto HD de la cortina con la misma brisa que el arte ASCII.
 - [`tests/camera.test.mjs`](tests/camera.test.mjs) — Pruebas del recorte de la cámara, los mensajes de error y los controles de la cámara en vivo.
 - [`tests/cameraCli.test.mjs`](tests/cameraCli.test.mjs) — `--camera` del script con un video generado en la prueba, el modo en vivo y el recorte de fondo (`--bg-cutoff`, `--background`).
-- [`tests/e2e/`](tests/e2e) — Pruebas de la interfaz con Playwright en Chromium (escritorio y teléfono): modos, línea de tiempo, parámetros, exportar (GIF, PNG), enlace con ajustes, arrastrar y pegar imagen, portapapeles, cámara simulada, atajos de teclado y la versión en inglés.
+- [`tests/e2e/`](tests/e2e) — Pruebas de la interfaz con Playwright en Chromium (escritorio y teléfono): modos, línea de tiempo, parámetros, exportar (GIF, PNG), enlace con ajustes, arrastrar y pegar imagen, portapapeles, cámara simulada, atajos de teclado, zoom y la versión en inglés.
 
 ## Licencia
 

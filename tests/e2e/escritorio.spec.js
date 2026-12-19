@@ -8,6 +8,7 @@ import {
   pasoActual,
   pausarHistoria
 } from './helpers.js';
+import { focusFromPointer, zoomGeometry } from '../../src/studio/zoom.js';
 
 const leerPortapapeles = page => page.evaluate(() => navigator.clipboard.readText());
 
@@ -643,5 +644,100 @@ test('?lang=en abre en inglés en un navegador en español y lo recuerda', async
   await page.locator('#btn-language').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await esperarFlorDibujada(page);
+  sinErrores();
+});
+
+// Celda que la lupa Rayos X muestra al poner el cursor en (fx, fy) del rectángulo visible de la flor
+async function celdaBajoElCursor(page, fx, fy) {
+  const canvas = page.locator('#ascii-canvas');
+  const box = await canvas.boundingBox();
+  const d = await canvas.evaluate(c => ({ ...c.dataset }));
+  const cols = Number((await page.locator('#terminal-dim-label').textContent()).split('×')[0]);
+  const rows = Number((await page.locator('#terminal-dim-label').textContent()).split('×')[1]);
+  const [padX, padY, charW, charH] = [d.padX, d.padY, d.charW, d.charH].map(Number);
+  await page.mouse.move(box.x + padX + fx * cols * charW, box.y + padY + fy * rows * charH);
+  const texto = await page.locator('#xray-coord-label').textContent();
+  const [, col, row] = texto.match(/\((\d+), (\d+)\)/).map(Number);
+  return { col, row, cols, rows, padX, padY, charW, charH };
+}
+
+test('el zoom acerca la flor dentro del mismo lienzo y vuelve igual con 0', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page, { movimientoReducido: true });
+  const canvas = page.locator('#ascii-canvas');
+  const zoom = page.locator('#btn-zoom');
+  const imagen = () => canvas.evaluate(c => c.toDataURL());
+  const tamaño = await canvas.boundingBox();
+  const original = await imagen();
+
+  await zoom.click();
+  await expect(zoom).toHaveAttribute('aria-pressed', 'true');
+  await expect(zoom).toHaveAttribute('aria-label', 'Zoom 2×');
+  await expect(zoom.locator('.zoom-level')).toHaveText('2×');
+  expect(await canvas.boundingBox()).toEqual(tamaño);
+  expect(await imagen()).not.toBe(original);
+
+  // Teclas: + sube hasta 3×, − baja, 0 vuelve a 1× con la misma imagen de antes
+  await page.keyboard.press('+');
+  await expect(zoom).toHaveAttribute('aria-label', 'Zoom 3×');
+  await page.keyboard.press('+');
+  await expect(zoom).toHaveAttribute('aria-label', 'Zoom 3×');
+  await page.keyboard.press('-');
+  await expect(zoom).toHaveAttribute('aria-label', 'Zoom 2×');
+  await page.keyboard.press('0');
+  await expect(zoom).toHaveAttribute('aria-pressed', 'false');
+  await expect(zoom.locator('.zoom-level')).toHaveText('');
+  expect(await imagen()).toBe(original);
+
+  // El botón da la vuelta: 1× → 2× → 3× → 1×
+  for (const nivel of ['2×', '3×', '1×']) {
+    await zoom.click();
+    await expect(zoom).toHaveAttribute('aria-label', `Zoom ${nivel}`);
+  }
+  sinErrores();
+});
+
+test('con zoom, el cursor recorre la flor y la lupa señala la celda que se ve', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page, { movimientoReducido: true });
+  const cerca = (a, b) => expect(Math.abs(a - b), `${a} vs ${b}`).toBeLessThanOrEqual(1);
+
+  // Sin zoom: la celda bajo el cursor es la de esa posición de la flor
+  const sinZoom = await celdaBajoElCursor(page, 0.9, 0.85);
+  cerca(sinZoom.col, Math.floor(0.9 * sinZoom.cols));
+  cerca(sinZoom.row, Math.floor(0.85 * sinZoom.rows));
+
+  await page.keyboard.press('+');
+  await page.keyboard.press('+');
+  for (const [fx, fy] of [
+    [0.9, 0.85],
+    [0.2, 0.3],
+    [0.55, 0.6]
+  ]) {
+    const c = await celdaBajoElCursor(page, fx, fy);
+    const geo = zoomGeometry({ ...c, zoom: 3, focusX: focusFromPointer(fx), focusY: focusFromPointer(fy) });
+    const x = c.padX + fx * c.cols * c.charW;
+    const y = c.padY + fy * c.rows * c.charH;
+    cerca(c.col, Math.floor((x - geo.x) / geo.charW));
+    cerca(c.row, Math.floor((y - geo.y) / geo.charH));
+  }
+  // Con 3× la misma posición de antes cae en otra celda: se ve otra parte de la flor, más de cerca
+  const conZoom = await celdaBajoElCursor(page, 0.9, 0.85);
+  expect(conZoom.col).toBeGreaterThan(sinZoom.col + 3);
+  sinErrores();
+});
+
+test('Ctrl + rueda acerca y aleja la flor sin hacer zoom en la página', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page, { movimientoReducido: true });
+  const zoom = page.locator('#btn-zoom');
+  const box = await page.locator('#ascii-canvas').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -120);
+  await expect(zoom).toHaveAttribute('aria-label', 'Zoom 2×');
+  await page.mouse.wheel(0, -120);
+  await expect(zoom).toHaveAttribute('aria-label', 'Zoom 3×');
+  await page.mouse.wheel(0, 120);
+  await expect(zoom).toHaveAttribute('aria-label', 'Zoom 2×');
+  await page.keyboard.up('Control');
+  expect(await page.evaluate(() => window.visualViewport?.scale ?? 1)).toBe(1);
   sinErrores();
 });

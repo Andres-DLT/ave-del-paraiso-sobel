@@ -28,6 +28,7 @@ import {
   setMobileTab,
   setNeonGlow,
   setViewMode,
+  setZoom,
   toggleSelectableMode
 } from './stage.js';
 import { state } from './state.js';
@@ -39,6 +40,7 @@ import {
   stepStory,
   toggleStoryPlayback
 } from './story.js';
+import { cycleZoom, stepZoom } from './zoom.js';
 
 export function bindEvents() {
   const relayoutCanvas = () => {
@@ -108,12 +110,19 @@ export function bindEvents() {
       setImmersive(!state.immersive);
     } else if (e.key === 'n' || e.key === 'N') {
       setNeonGlow(!state.neonGlow);
+    } else if (e.key === '+' || e.key === '=') {
+      setZoom(stepZoom(state.zoom, 1));
+    } else if (e.key === '-' || e.key === '_') {
+      setZoom(stepZoom(state.zoom, -1));
+    } else if (e.key === '0') {
+      setZoom(1);
     } else if (e.key === 'Escape' && state.immersive) {
       setImmersive(false);
     }
   });
 
   document.getElementById('btn-toggle-neon')?.addEventListener('click', () => setNeonGlow(!state.neonGlow));
+  document.getElementById('btn-zoom')?.addEventListener('click', () => setZoom(cycleZoom(state.zoom)));
   // ES / EN: guarda la elección y recarga; los ajustes de cv2.Sobel siguen en la dirección
   document.getElementById('btn-language')?.addEventListener('click', e => {
     switchLanguage(e.currentTarget.dataset.lang, buildShareUrl(window.location.href, state));
