@@ -14,6 +14,8 @@ Uso rápido:
   python3 ave_del_paraiso_sobel.py --static         # Render estático instantáneo + código abajo
   python3 ave_del_paraiso_sobel.py --mode edges     # Solo bordes direccionales cv2.Sobel
   python3 ave_del_paraiso_sobel.py --width 90       # Ajustar columnas ASCII
+  python3 ave_del_paraiso_sobel.py --camera         # Tu cámara en arte ASCII en vivo (Ctrl+C para salir)
+  python3 ave_del_paraiso_sobel.py --camera --bg-cutoff 70   # ... borrando el fondo oscuro de la habitación
 """
 
 from __future__ import annotations
@@ -50,9 +52,14 @@ DEFAULT_SATURATION = 1.38
 DEFAULT_CONTRAST = 1.16
 DEFAULT_RAMP = "classic"
 DEFAULT_MODE = "combined"
+# Recorte de fondo: con fondo oscuro se borra lo más oscuro que BG_CUTOFF (y sin borde); con fondo
+# claro, lo más claro que 255 - BG_CUTOFF. Subirlo limpia el fondo de la cámara o de tus fotos.
+DEFAULT_BG_CUTOFF = 14
+DEFAULT_BACKGROUND = "dark"
+BACKGROUNDS = ("dark", "light")
 
 # Parámetros compartidos del pipeline (deben coincidir con src/sobelEngine.js)
-BG_CUTOFF = 14
+BG_CUTOFF = DEFAULT_BG_CUTOFF
 CHAR_ASPECT = 0.5
 EDGE_ONLY_FACTOR = 0.72
 EDGE_COLOR_GAIN = 1.12
@@ -272,6 +279,7 @@ def sobel_ascii_arrays_from_resized(
     mode: str = DEFAULT_MODE,
     ramp: str = DENSITY_RAMP,
     bg_cutoff: int = BG_CUTOFF,
+    background: str = DEFAULT_BACKGROUND,
 ) -> dict:
     """
     Núcleo vectorizado con NumPy del pipeline `cv2.Sobel` sobre una imagen ya redimensionada.
@@ -315,7 +323,8 @@ def sobel_ascii_arrays_from_resized(
     ramp_arr = np.array(list(ramp_str))
     ramp_len = len(ramp_str)
     lum = gray.astype(np.int32)
-    active = ~((lum < bg_cutoff) & (mag < edge_threshold))
+    is_background = (lum > 255 - bg_cutoff) if background == "light" else (lum < bg_cutoff)
+    active = ~(is_background & (mag < edge_threshold))
 
     edge_boost = np.minimum(255, (edge_rgb.astype(np.float64) * EDGE_COLOR_GAIN + EDGE_COLOR_OFFSET).astype(np.int32))
     out_rgb = rgb.astype(np.int32)
@@ -393,6 +402,7 @@ def compute_sobel_ascii_arrays(
     ramp: str = DENSITY_RAMP,
     char_aspect: float = CHAR_ASPECT,
     bg_cutoff: int = BG_CUTOFF,
+    background: str = DEFAULT_BACKGROUND,
 ) -> dict:
     """Redimensiona (cv2.INTER_AREA) y ejecuta el núcleo vectorizado. Usado también desde Pyodide en la web."""
     resized = resize_for_ascii(img_bgr, width, char_aspect)
@@ -405,6 +415,7 @@ def compute_sobel_ascii_arrays(
         mode=mode,
         ramp=ramp,
         bg_cutoff=bg_cutoff,
+        background=background,
     )
 
 
@@ -433,6 +444,7 @@ def compute_sobel_ascii_frame(
     char_aspect: float = CHAR_ASPECT,
     bg_cutoff: int = BG_CUTOFF,
     ramp: str = DENSITY_RAMP,
+    background: str = DEFAULT_BACKGROUND,
 ) -> tuple[list[str], list[str], dict]:
     """
     Ejecuta el pipeline completo con `cv2.Sobel` y devuelve:
@@ -451,6 +463,7 @@ def compute_sobel_ascii_frame(
         ramp=ramp,
         char_aspect=char_aspect,
         bg_cutoff=bg_cutoff,
+        background=background,
     )
     ansi_lines, plain_lines = arrays_to_lines(arrays["chars"], arrays["rgb"])
     return ansi_lines, plain_lines, arrays["stats"]
@@ -574,6 +587,8 @@ def run_progressive_scan_animation(
     show_code: bool,
     fps: int,
     duration: float,
+    bg_cutoff: int = BG_CUTOFF,
+    background: str = DEFAULT_BACKGROUND,
 ) -> None:
     """
     Reproduce en la terminal la narrativa visual en 5 actos:
@@ -589,6 +604,8 @@ def run_progressive_scan_animation(
         contrast_boost=contrast,
         mode=mode,
         ramp=ramp,
+        bg_cutoff=bg_cutoff,
+        background=background,
     )
     edges_only_ansi, _, _ = compute_sobel_ascii_frame(
         img_bgr,
@@ -599,6 +616,8 @@ def run_progressive_scan_animation(
         contrast_boost=contrast,
         mode="edges",
         ramp=ramp,
+        bg_cutoff=bg_cutoff,
+        background=background,
     )
     vectors_only_ansi, _, _ = compute_sobel_ascii_frame(
         img_bgr,
@@ -609,6 +628,8 @@ def run_progressive_scan_animation(
         contrast_boost=contrast,
         mode="vectors",
         ramp=ramp,
+        bg_cutoff=bg_cutoff,
+        background=background,
     )
 
     total_rows = len(ansi_lines)
@@ -665,6 +686,8 @@ def run_progressive_scan_animation(
                     contrast_boost=contrast,
                     mode=mode,
                     ramp=ramp,
+                    bg_cutoff=bg_cutoff,
+                    background=background,
                 )
                 spark_chars, spark_rgb = inject_pollen_sparks_into_arrays(arrays["chars"], arrays["rgb"], breeze_phase)
                 frame_buffer, _ = arrays_to_lines(spark_chars, spark_rgb)
@@ -696,6 +719,85 @@ def run_progressive_scan_animation(
     finally:
         sys.stdout.write("\033[?25h\033[0m\n")
         sys.stdout.flush()
+
+
+def open_video_source(source: str) -> tuple[cv2.VideoCapture, bool]:
+    """Abre una cámara (por número: 0, 1…) o un archivo de video. Devuelve la captura y si es una cámara."""
+    is_device = source.isdigit()
+    cap = cv2.VideoCapture(int(source) if is_device else source)
+    if not cap.isOpened():
+        cap.release()
+        hint = (
+            " Revisa que no la esté usando otra aplicación y que la terminal tenga permiso para usar la cámara."
+            if is_device
+            else " Revisa la ruta del archivo."
+        )
+        raise SystemExit(f"No se pudo abrir {'la cámara' if is_device else 'el video'} {source!r}.{hint}")
+    return cap, is_device
+
+
+def read_video_frame(cap: cv2.VideoCapture, mirror: bool) -> np.ndarray | None:
+    """Lee un cuadro; la cámara se ve en espejo, como en una videollamada. None al terminar el video."""
+    ok, frame = cap.read()
+    if not ok or frame is None:
+        return None
+    return cv2.flip(frame, 1) if mirror else frame
+
+
+def run_camera_ascii(
+    cap: cv2.VideoCapture,
+    mirror: bool,
+    width: int,
+    pipeline: dict,
+    show_code: bool,
+    fps: int,
+    duration: float | None,
+    max_frames: int | None = None,
+) -> int:
+    """
+    Cada cuadro de la cámara (o del video) pasa por el mismo cv2.Sobel y se dibuja en la terminal.
+    Termina con Ctrl+C, al acabarse el video, al cumplirse `duration` segundos o tras `max_frames`.
+    Devuelve cuántos cuadros dibujó.
+    """
+    frame_delay = 1.0 / max(1, fps)
+    started = time.perf_counter()
+    frames = 0
+    sys.stdout.write("\033[?25l\033[2J\033[H")
+    sys.stdout.flush()
+    try:
+        while True:
+            t0 = time.perf_counter()
+            if duration is not None and t0 - started >= duration:
+                break
+            if max_frames is not None and frames >= max_frames:
+                break
+            frame = read_video_frame(cap, mirror)
+            if frame is None:
+                break
+            arrays = compute_sobel_ascii_arrays(frame, width=width, **pipeline)
+            frame_buffer, _ = arrays_to_lines(arrays["chars"], arrays["rgb"])
+            if show_code:
+                code_panel = format_live_code_panel(
+                    len(LIVE_CODE_LINES) - 1,
+                    arrays["stats"],
+                    1.0,
+                    max_visible_lines=5,
+                    story_caption="EN VIVO: cada cuadro de tu cámara pasa por cv2.Sobel · Ctrl+C para salir",
+                )
+                frame_buffer = frame_buffer + [""] + code_panel
+            sys.stdout.write("\033[H" + "\n".join(frame_buffer) + "\033[J\n")
+            sys.stdout.flush()
+            frames += 1
+            elapsed = time.perf_counter() - t0
+            if elapsed < frame_delay:
+                time.sleep(frame_delay - elapsed)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        cap.release()
+        sys.stdout.write("\033[?25h\033[0m\n")
+        sys.stdout.flush()
+    return frames
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -735,10 +837,36 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=DEFAULT_MODE,
         help="Modo visual: combined (Sobel + densidad), edges (/ | \\ -), vectors (flechas ∇I), magnitude (|G|)",
     )
+    parser.add_argument(
+        "--bg-cutoff",
+        type=int,
+        default=DEFAULT_BG_CUTOFF,
+        help="Recorte de fondo (0-160): súbelo para borrar el fondo de la cámara o de tus fotos",
+    )
+    parser.add_argument(
+        "--background",
+        choices=list(BACKGROUNDS),
+        default=DEFAULT_BACKGROUND,
+        help="Tipo de fondo que se recorta: dark (oscuro, como la foto de la flor) o light (papel, pared blanca)",
+    )
+    parser.add_argument(
+        "--camera",
+        nargs="?",
+        const="0",
+        default=None,
+        metavar="CÁMARA|VIDEO",
+        help="Arte ASCII en vivo desde la cámara (0, 1…) o un archivo de video. Ctrl+C para salir",
+    )
+    parser.add_argument("--no-mirror", action="store_true", help="No poner la cámara en espejo")
     parser.add_argument("--static", action="store_true", help="Imprime un único frame estático y termina")
     parser.add_argument("--no-code", action="store_true", help="Oculta el panel inferior de código en vivo")
     parser.add_argument("--fps", type=int, default=15, help="Cuadros por segundo en modo animado")
-    parser.add_argument("--duration", type=float, default=7.0, help="Duración de la animación en segundos")
+    parser.add_argument(
+        "--duration",
+        type=float,
+        default=None,
+        help="Duración en segundos (animación: 7 por defecto; cámara: hasta Ctrl+C)",
+    )
     parser.add_argument("--save-txt", type=str, default=None, help="Guardar arte ASCII plano en un archivo .txt")
     parser.add_argument(
         "--save-ans", type=str, default=None, help="Guardar arte ASCII con color ANSI en un archivo .ans"
@@ -758,19 +886,35 @@ def main() -> None:
         avail_rows = max(20, term_rows - (10 if not args.no_code else 2))
         width = max(48, min(96, term_cols - 2, int(avail_rows * 1.65)))
 
-    img_bgr = load_flower_image(args.image, auto_crop=True)
+    bg_cutoff = max(0, min(255, args.bg_cutoff))
+    pipeline = {
+        "edge_threshold": args.threshold,
+        "ksize": args.ksize,
+        "saturation_boost": args.saturation,
+        "contrast_boost": args.contrast,
+        "mode": args.mode,
+        "ramp": ramp_str,
+        "bg_cutoff": bg_cutoff,
+        "background": args.background,
+    }
+    single_frame = args.save_txt or args.save_ans or args.static or not sys.stdout.isatty()
 
-    if args.save_txt or args.save_ans or args.static or not sys.stdout.isatty():
-        ansi_lines, plain_lines, stats = compute_sobel_ascii_frame(
-            img_bgr,
-            width=width,
-            edge_threshold=args.threshold,
-            ksize=args.ksize,
-            saturation_boost=args.saturation,
-            contrast_boost=args.contrast,
-            mode=args.mode,
-            ramp=ramp_str,
-        )
+    if args.camera is not None:
+        cap, is_device = open_video_source(args.camera)
+        mirror = is_device and not args.no_mirror
+        if not single_frame:
+            run_camera_ascii(cap, mirror, width, pipeline, not args.no_code, args.fps, args.duration)
+            return
+        # Una sola foto de la cámara (o el primer cuadro del video) para --static, --save-txt o --save-ans
+        img_bgr = read_video_frame(cap, mirror)
+        cap.release()
+        if img_bgr is None:
+            raise SystemExit(f"No llegó ninguna imagen de {args.camera!r}.")
+    else:
+        img_bgr = load_flower_image(args.image, auto_crop=True)
+
+    if single_frame:
+        ansi_lines, plain_lines, stats = compute_sobel_ascii_frame(img_bgr, width=width, **pipeline)
         if args.save_txt:
             Path(args.save_txt).write_text("\n".join(plain_lines) + "\n", encoding="utf-8")
         if args.save_ans:
@@ -798,7 +942,9 @@ def main() -> None:
         mode=args.mode,
         show_code=not args.no_code,
         fps=args.fps,
-        duration=args.duration,
+        duration=7.0 if args.duration is None else args.duration,
+        bg_cutoff=bg_cutoff,
+        background=args.background,
     )
 
 

@@ -72,6 +72,8 @@ export function computeFrameForPhase(breezePhaseOverride = null, bloomFactorOver
     contrastBoost: state.contrastBoost,
     rampKey: state.rampKey,
     viewMode: state.viewMode,
+    bgCutoff: state.bgCutoff,
+    background: state.background,
     ...warp,
     sourceVersion: state.sourceVersion
   });

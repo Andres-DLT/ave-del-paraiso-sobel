@@ -15,6 +15,8 @@ export const state = {
   saturationBoost: DEFAULT_PARAMS.saturationBoost,
   contrastBoost: DEFAULT_PARAMS.contrastBoost,
   rampKey: DEFAULT_PARAMS.rampKey,
+  bgCutoff: DEFAULT_PARAMS.bgCutoff,
+  background: DEFAULT_PARAMS.background,
 
   // Choreography & Story state (Always alive by default!)
   choreography: 'story', // 'story' | 'bloom' | 'curtain' | 'pulse'

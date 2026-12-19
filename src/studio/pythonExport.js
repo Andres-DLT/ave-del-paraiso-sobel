@@ -8,13 +8,25 @@ const sameValue = (a, b) => Math.abs(a - b) < 0.005;
  * Argumentos del script de terminal que reproducen los parámetros del estudio. Siempre lleva
  * --width y --threshold; los demás solo si cambian respecto a los valores por defecto del script.
  */
-export function buildCliArgs({ cols, edgeThreshold, kernelKey, saturationBoost, contrastBoost, rampKey, viewMode }) {
+export function buildCliArgs({
+  cols,
+  edgeThreshold,
+  kernelKey,
+  saturationBoost,
+  contrastBoost,
+  rampKey,
+  viewMode,
+  bgCutoff = DEFAULT_PARAMS.bgCutoff,
+  background = DEFAULT_PARAMS.background
+}) {
   const kFlag = kernelKey === '5' ? ' --ksize 5' : kernelKey === 'scharr' ? ' --ksize -1' : '';
   const sFlag = sameValue(saturationBoost, DEFAULT_PARAMS.saturationBoost) ? '' : ` --saturation ${saturationBoost}`;
   const cFlag = sameValue(contrastBoost, DEFAULT_PARAMS.contrastBoost) ? '' : ` --contrast ${contrastBoost}`;
   const rFlag = rampKey !== DEFAULT_PARAMS.rampKey ? ` --ramp ${rampKey}` : '';
   const mFlag = viewMode !== DEFAULT_PARAMS.viewMode ? ` --mode ${viewMode}` : '';
-  return `--width ${cols} --threshold ${edgeThreshold}${kFlag}${sFlag}${cFlag}${rFlag}${mFlag}`;
+  const bFlag = bgCutoff !== DEFAULT_PARAMS.bgCutoff ? ` --bg-cutoff ${bgCutoff}` : '';
+  const fFlag = background !== DEFAULT_PARAMS.background ? ` --background ${background}` : '';
+  return `--width ${cols} --threshold ${edgeThreshold}${kFlag}${sFlag}${cFlag}${rFlag}${mFlag}${bFlag}${fFlag}`;
 }
 
 /** Script de Python independiente con los parámetros dados (menú Exportar → Script Python). */
@@ -25,7 +37,9 @@ export function buildStandalonePythonScript({
   saturationBoost,
   contrastBoost,
   rampKey,
-  viewMode
+  viewMode,
+  bgCutoff = DEFAULT_PARAMS.bgCutoff,
+  background = DEFAULT_PARAMS.background
 }) {
   const preset = KERNEL_PRESETS[kernelKey] || KERNEL_PRESETS['3'];
   const rampStr = (CHAR_RAMPS[rampKey] || CHAR_RAMPS.classic).ramp;
@@ -46,6 +60,8 @@ SATURATION_BOOST = ${saturationBoost}
 CONTRAST_BOOST = ${contrastBoost}
 DENSITY_RAMP = ${JSON.stringify(rampStr)}
 VIEW_MODE = ${JSON.stringify(viewMode)}
+BG_CUTOFF = ${bgCutoff}  # recorte de fondo
+BACKGROUND = ${JSON.stringify(background)}  # "dark" o "light"
 
 def render_strelitzia_sobel(image_path="public/ave-del-paraiso.jpg"):
     img = cv2.imread(image_path)
@@ -80,7 +96,8 @@ def render_strelitzia_sobel(image_path="public/ave-del-paraiso.jpg"):
     )
     ramp_arr = np.array(list(DENSITY_RAMP))
     lum = gray.astype(np.int32)
-    active = ~((lum < 14) & (mag < EDGE_THRESHOLD))
+    is_background = (lum > 255 - BG_CUTOFF) if BACKGROUND == "light" else (lum < BG_CUTOFF)
+    active = ~(is_background & (mag < EDGE_THRESHOLD))
     edge_boost = np.minimum(255, (edge_rgb.astype(np.float64) * 1.12 + 14).astype(np.int32))
 
     is_edge = active & (mag >= EDGE_THRESHOLD)

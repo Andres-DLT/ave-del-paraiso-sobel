@@ -554,3 +554,35 @@ test('el favicon y la vista previa al compartir están publicados', async ({ pag
   expect(await meta('meta[property="og:title"]')).toContain('cv2.Sobel');
   sinErrores();
 });
+
+// --- Recorte de fondo ------------------------------------------------------------------------------
+
+test('el recorte de fondo borra lo más oscuro y llega al comando y al enlace', async ({ page }) => {
+  // Con la flor quieta el número de celdas no cambia con la brisa
+  const { sinErrores } = await abrirEstudio(page, { movimientoReducido: true });
+  const celdas = async () => Number(await page.locator('#stat-active-cells').textContent());
+  const antes = await celdas();
+
+  await moverDeslizador(page, '#slider-bg-cutoff', 120);
+  await expect(page.locator('#val-bg-cutoff')).toHaveText('120');
+  await expect(comandoCli(page)).toHaveText(
+    '$ python3 ave_del_paraiso_sobel.py --width 88 --threshold 52 --bg-cutoff 120'
+  );
+  await expect.poll(() => new URL(page.url()).search).toBe('?bg-cutoff=120');
+  await expect.poll(celdas).toBeLessThan(antes * 0.9);
+
+  await page.locator('#select-background').selectOption('light');
+  await expect(comandoCli(page)).toHaveText(
+    '$ python3 ave_del_paraiso_sobel.py --width 88 --threshold 52 --bg-cutoff 120 --background light'
+  );
+  await expect.poll(() => new URL(page.url()).search).toBe('?bg-cutoff=120&background=light');
+  sinErrores();
+});
+
+test('un enlace con recorte de fondo abre con esos controles', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page, { ruta: './?bg-cutoff=90&background=light' });
+  await expect(page.locator('#slider-bg-cutoff')).toHaveValue('90');
+  await expect(page.locator('#val-bg-cutoff')).toHaveText('90');
+  await expect(page.locator('#select-background')).toHaveValue('light');
+  sinErrores();
+});
