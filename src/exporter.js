@@ -1,4 +1,5 @@
 import { GIFEncoder, applyPalette, quantize } from 'gifenc';
+import { L } from './studio/i18n.js';
 
 const CODE_LINES_PREVIEW = [
   '01 │ import cv2, numpy as np, sys',
@@ -17,30 +18,59 @@ const CODE_LINES_PREVIEW = [
 
 const STORY_STEPS_META = [
   {
-    badge: 'PASO 1/5 • FOTO REAL',
-    title: 'Fotografía real del Ave del Paraíso antes de convertirla',
-    codeExplain: 'Cargamos la foto real y realzamos sus colores botánicos (naranja, azul cobalto y verde).'
+    badge: L('PASO 1/5 • FOTO REAL', 'STEP 1/5 • REAL PHOTO'),
+    title: L(
+      'Fotografía real del Ave del Paraíso antes de convertirla',
+      'Real photo of the Bird of Paradise before converting it'
+    ),
+    codeExplain: L(
+      'Cargamos la foto real y realzamos sus colores botánicos (naranja, azul cobalto y verde).',
+      'We load the real photo and boost its botanical colors (orange, cobalt blue and green).'
+    )
   },
   {
-    badge: 'PASO 2/5 • ESCÁNER HORIZONTAL Gx',
-    title: 'cv2.Sobel(dx=1, dy=0) detecta bordes verticales y los traza con "|"',
-    codeExplain:
-      'La derivada horizontal Gx mide cambios de luz izquierda↔derecha para hallar tallos y pétalos verticales.'
+    badge: L('PASO 2/5 • ESCÁNER HORIZONTAL Gx', 'STEP 2/5 • HORIZONTAL SCANNER Gx'),
+    title: L(
+      'cv2.Sobel(dx=1, dy=0) detecta bordes verticales y los traza con "|"',
+      'cv2.Sobel(dx=1, dy=0) finds vertical edges and draws them with "|"'
+    ),
+    codeExplain: L(
+      'La derivada horizontal Gx mide cambios de luz izquierda↔derecha para hallar tallos y pétalos verticales.',
+      'The horizontal derivative Gx measures left↔right light changes to find stems and upright petals.'
+    )
   },
   {
-    badge: 'PASO 3/5 • ESCÁNER VERTICAL Gy',
-    title: 'cv2.Sobel(dx=0, dy=1) detecta el pico horizontal y lo traza con "-"',
-    codeExplain: 'La derivada vertical Gy mide cambios arriba↔abajo para detectar la espata y bordes horizontales.'
+    badge: L('PASO 3/5 • ESCÁNER VERTICAL Gy', 'STEP 3/5 • VERTICAL SCANNER Gy'),
+    title: L(
+      'cv2.Sobel(dx=0, dy=1) detecta el pico horizontal y lo traza con "-"',
+      'cv2.Sobel(dx=0, dy=1) finds the horizontal beak and draws it with "-"'
+    ),
+    codeExplain: L(
+      'La derivada vertical Gy mide cambios arriba↔abajo para detectar la espata y bordes horizontales.',
+      'The vertical derivative Gy measures up↔down changes to find the spathe and horizontal edges.'
+    )
   },
   {
-    badge: 'PASO 4/5 • BRÚJULA VECTORIAL (| / - \\)',
-    title: 'arctan2(Gy, Gx) calcula el ángulo exacto de cada pétalo (→ ↗ ↑ ↖)',
-    codeExplain: 'El ángulo θ° elige el carácter cuyo trazo sigue la curva exacta del pétalo: |, /, - o \\.'
+    badge: L('PASO 4/5 • BRÚJULA VECTORIAL (| / - \\)', 'STEP 4/5 • VECTOR COMPASS (| / - \\)'),
+    title: L(
+      'arctan2(Gy, Gx) calcula el ángulo exacto de cada pétalo (→ ↗ ↑ ↖)',
+      'arctan2(Gy, Gx) finds the exact angle of every petal (→ ↗ ↑ ↖)'
+    ),
+    codeExplain: L(
+      'El ángulo θ° elige el carácter cuyo trazo sigue la curva exacta del pétalo: |, /, - o \\.',
+      'The angle θ° picks the character whose stroke follows the petal’s curve: |, /, - or \\.'
+    )
   },
   {
-    badge: 'PASO 5/5 • FLORACIÓN VIVA + CORTINA RAYOS X',
-    title: 'Flor Ave del Paraíso en movimiento con cortina Foto↔ASCII y polen vivo',
-    codeExplain: 'Combinamos bordes direccionales + relleno de luz en 24 bits con floración cinética y brisa.'
+    badge: L('PASO 5/5 • FLORACIÓN VIVA + CORTINA RAYOS X', 'STEP 5/5 • LIVE BLOOM + X-RAY CURTAIN'),
+    title: L(
+      'Flor Ave del Paraíso en movimiento con cortina Foto↔ASCII y polen vivo',
+      'Bird of Paradise in motion with a Photo↔ASCII curtain and live pollen'
+    ),
+    codeExplain: L(
+      'Combinamos bordes direccionales + relleno de luz en 24 bits con floración cinética y brisa.',
+      'We combine directional edges + 24-bit light fill with a kinetic bloom and breeze.'
+    )
   }
 ];
 
@@ -48,7 +78,7 @@ const STORY_STEPS_META = [
  * Dibuja un fotograma completo 9:16 con:
  *   - Banner explicativo paso a paso arriba (para que cualquiera entienda qué hace cv2.Sobel)
  *   - Escenario con cortina Foto Original <-> Flechas Vectoriales <-> Arte ASCII + Polen bioluminiscente
- *   - Panel inferior de código Python en vivo con traducción en español sencillo
+ *   - Panel inferior de código Python en vivo con su explicación sencilla (en el idioma de la página)
  */
 export function renderVerticalCompositeFrame(ctx, width, height, gridData, options = {}) {
   const {
@@ -80,7 +110,11 @@ export function renderVerticalCompositeFrame(ctx, width, height, gridData, optio
   ctx.fillStyle = '#e2e8f0';
   ctx.font = `700 ${Math.round(width * 0.022)}px "JetBrains Mono", monospace`;
   ctx.textBaseline = 'middle';
-  ctx.fillText(`Ave del Paraíso — cv2.Sobel ASCII Vivo (${gridData.cols}×${gridData.rows})`, 70, dotY);
+  ctx.fillText(
+    `${L('Ave del Paraíso — cv2.Sobel ASCII Vivo', 'Bird of Paradise — live cv2.Sobel ASCII')} (${gridData.cols}×${gridData.rows})`,
+    70,
+    dotY
+  );
 
   // 2. Banner Narrativo Explicativo (resuelve "no le entienden")
   const storyIdx = Math.max(0, Math.min(4, (storyAct || 5) - 1));
@@ -229,7 +263,7 @@ export function renderVerticalCompositeFrame(ctx, width, height, gridData, optio
     ctx.fillStyle = '#fde047';
     ctx.font = `700 ${Math.round(width * 0.018)}px "JetBrains Mono", monospace`;
     ctx.textBaseline = 'middle';
-    ctx.fillText('FOTO HD', photoSplitX - 62, flowerTop + 20);
+    ctx.fillText(L('FOTO HD', 'PHOTO'), photoSplitX - 62, flowerTop + 20);
     ctx.fillStyle = '#38bdf8';
     ctx.fillText('cv2.Sobel', photoSplitX + 11, flowerTop + 20);
   }
@@ -440,7 +474,12 @@ export async function exportVerticalGif(computeFrameAtPhase, onProgress) {
  */
 export async function exportVerticalWebm(computeFrameAtPhase, onProgress) {
   if (typeof MediaRecorder === 'undefined') {
-    throw new Error('MediaRecorder no está disponible en este navegador. Usa Exportar GIF.');
+    throw new Error(
+      L(
+        'MediaRecorder no está disponible en este navegador. Usa Exportar GIF.',
+        'MediaRecorder is not available in this browser. Use Export GIF.'
+      )
+    );
   }
 
   const width = 540;

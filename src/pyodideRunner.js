@@ -1,4 +1,5 @@
 import { DEFAULT_PARAMS, KERNEL_PRESETS } from './sobelEngine.js';
+import { L } from './studio/i18n.js';
 
 const PYODIDE_INDEX_URL = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 
@@ -19,14 +20,21 @@ export async function ensurePyodideLoaded(onStatus) {
 
   pyodideLoadingPromise = (async () => {
     try {
-      if (onStatus) onStatus('Descargando runtime Pyodide (WebAssembly)...');
+      if (onStatus)
+        onStatus(L('Descargando runtime Pyodide (WebAssembly)...', 'Downloading the Pyodide runtime (WebAssembly)...'));
       const { loadPyodide } = await import(/* @vite-ignore */ `${PYODIDE_INDEX_URL}pyodide.mjs`);
       const pyodide = await loadPyodide({ indexURL: PYODIDE_INDEX_URL });
 
-      if (onStatus) onStatus('Cargando paquetes OpenCV (cv2) y NumPy en WASM...');
+      if (onStatus)
+        onStatus(
+          L(
+            'Cargando paquetes OpenCV (cv2) y NumPy en WASM...',
+            'Loading the OpenCV (cv2) and NumPy packages in WASM...'
+          )
+        );
       await pyodide.loadPackage(['numpy', 'opencv-python']);
 
-      if (onStatus) onStatus('Importando ave_del_paraiso_sobel.py...');
+      if (onStatus) onStatus(L('Importando ave_del_paraiso_sobel.py...', 'Importing ave_del_paraiso_sobel.py...'));
       const resp = await fetch('./ave_del_paraiso_sobel.py');
       if (!resp.ok) {
         throw new Error(`No se pudo cargar ave_del_paraiso_sobel.py (${resp.status})`);

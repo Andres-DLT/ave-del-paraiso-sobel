@@ -44,3 +44,22 @@ test('tocar la flor acopla la lupa Rayos X bajo el lienzo', async ({ page }) => 
   await expect(page.locator('#ascii-viewport-wrapper')).toHaveClass(/is-inspecting/);
   sinErrores();
 });
+
+test.describe('en inglés, en un teléfono angosto', () => {
+  test.use({ locale: 'en-US', viewport: { width: 360, height: 780 } });
+
+  test('la cabecera con el botón ES cabe sin desbordarse', async ({ page }) => {
+    const { sinErrores } = await abrirEstudio(page);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth
+    }));
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+    await expect(page.locator('#btn-language')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#btn-export-menu')).toBeInViewport({ ratio: 1 });
+    await page.locator('#mobile-tabbar').getByRole('button', { name: 'Settings' }).click();
+    await expect(page.locator('#select-background')).toBeVisible();
+    sinErrores();
+  });
+});

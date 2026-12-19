@@ -4,7 +4,7 @@
 
 Proyecto que convierte la flor **Ave del Paraíso (_Strelitzia reginae_)** en arte ASCII direccional a todo color utilizando el operador derivativo **`cv2.Sobel`** de OpenCV, mostrando **la animación ASCII arriba y el código Python en vivo abajo**.
 
-**Demo interactiva en GitHub Pages:** [**https://andres-dlt.github.io/ave-del-paraiso-sobel/**](https://andres-dlt.github.io/ave-del-paraiso-sobel/)
+**Demo interactiva en GitHub Pages:** [**https://andres-dlt.github.io/ave-del-paraiso-sobel/**](https://andres-dlt.github.io/ave-del-paraiso-sobel/) · _English version:_ [**?lang=en**](https://andres-dlt.github.io/ave-del-paraiso-sobel/?lang=en)
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Andres-DLT/ave-del-paraiso-sobel)
 
@@ -72,8 +72,9 @@ En macOS, la primera vez que uses `--camera` el sistema pide permiso para que la
 La aplicación web reproduce con paridad matemática exacta el pipeline de `cv2.Sobel` (kernels 3×3, 5×5 real de OpenCV y filtro Scharr) a 60 FPS:
 
 - **Cabecera Compacta + Menú `Exportar`**:
-  - Controles directos (`Flor Viva`, `9:16`) y un menú desplegable **`Exportar`** que agrupa la grabación de video vertical 9:16 (`WebM` / `GIF`), una **imagen PNG en alta resolución** (unos 2000 px de ancho, con el comando del script al pie), el **enlace con tus ajustes**, copiado de arte ASCII plano, ANSI 24-bit, script Python personalizado y descarga directa de `ave_del_paraiso_sobel.py`.
+  - Controles directos (`Flor Viva`, `9:16`, `EN` / `ES`) y un menú desplegable **`Exportar`** que agrupa la grabación de video vertical 9:16 (`WebM` / `GIF`), una **imagen PNG en alta resolución** (unos 2000 px de ancho, con el comando del script al pie), el **enlace con tus ajustes**, copiado de arte ASCII plano, ANSI 24-bit, script Python personalizado y descarga directa de `ave_del_paraiso_sobel.py`.
 - **Enlace con tus ajustes**: la dirección de la página sigue a los controles con los mismos nombres que las opciones del script, por ejemplo [`?width=96&threshold=40&mode=edges`](https://andres-dlt.github.io/ave-del-paraiso-sobel/?width=96&threshold=40&mode=edges). Quien abre el enlace ve la flor con esos parámetros; si recargas, no los pierdes.
+- **Español e inglés**: el estudio abre en el idioma del navegador (español si empieza por `es`, si no inglés). El botón `EN` / `ES` de la cabecera cambia de idioma y lo recuerda; también se puede forzar con [`?lang=en`](https://andres-dlt.github.io/ave-del-paraiso-sobel/?lang=en) o `?lang=es`. Los parámetros de `cv2.Sobel`, el comando y el código Python son los mismos en los dos idiomas.
 - **Tu propia imagen**: con el botón `Subir otra flor / imagen…`, arrastrándola sobre la página o pegándola con `Ctrl+V` (`Cmd+V` en Mac).
 - **Recorte de fondo**: el control `Recorte de fondo` borra el fondo donde no hay bordes, para que la cámara o tus fotos no se llenen de puntos. Con `Tipo de fondo: Claro` recorta lo más claro (papel, pared blanca) en lugar de lo más oscuro. Equivale a `--bg-cutoff` y `--background` en el script.
 - **Escenario tipo Reproductor de Video**:
@@ -143,13 +144,15 @@ ruff check . && ruff format --check .
   - [`stage.js`](src/studio/stage.js), [`events.js`](src/studio/events.js), [`actions.js`](src/studio/actions.js) — Controles del escenario, conexión de botones y atajos, copiar, exportar (video, GIF y PNG) y Python real.
   - [`shareLink.js`](src/studio/shareLink.js), [`imageDrop.js`](src/studio/imageDrop.js) — Enlace con tus ajustes en la URL, y subir imagen arrastrándola o pegándola.
   - [`preferences.js`](src/studio/preferences.js), [`toast.js`](src/studio/toast.js) — Almacenamiento local, movimiento reducido y avisos.
+  - [`i18n.js`](src/studio/i18n.js) — Idioma de la página (español o inglés): cada texto se escribe en los dos idiomas donde se usa, con `L('Pausar', 'Pause')`.
 - [`tests/parity.test.mjs`](tests/parity.test.mjs) — Suite de pruebas automatizadas (`node --test`) que valida la paridad bit a bit entre JS y Python OpenCV.
 - [`tests/shareLink.test.mjs`](tests/shareLink.test.mjs) — Lectura y escritura del enlace con ajustes: valores fuera de rango, nombres iguales a las opciones del script y otros datos de la dirección.
 - [`tests/defaults.test.mjs`](tests/defaults.test.mjs) — Comprueba que el script y la web usan los mismos valores por defecto, que el `argparse` del script entiende el comando de «Copiar CLI» y que el script exportado se ejecuta.
+- [`tests/i18n.test.mjs`](tests/i18n.test.mjs) — Cómo se elige el idioma: `?lang=`, la elección guardada y el idioma del navegador.
 - [`tests/warp.test.mjs`](tests/warp.test.mjs) — Pruebas del dibujo de la foto HD de la cortina con la misma brisa que el arte ASCII.
 - [`tests/camera.test.mjs`](tests/camera.test.mjs) — Pruebas del recorte de la cámara, los mensajes de error y los controles de la cámara en vivo.
 - [`tests/cameraCli.test.mjs`](tests/cameraCli.test.mjs) — `--camera` del script con un video generado en la prueba, el modo en vivo y el recorte de fondo (`--bg-cutoff`, `--background`).
-- [`tests/e2e/`](tests/e2e) — Pruebas de la interfaz con Playwright en Chromium (escritorio y teléfono): modos, línea de tiempo, parámetros, exportar (GIF, PNG), enlace con ajustes, arrastrar y pegar imagen, portapapeles, cámara simulada y atajos de teclado.
+- [`tests/e2e/`](tests/e2e) — Pruebas de la interfaz con Playwright en Chromium (escritorio y teléfono): modos, línea de tiempo, parámetros, exportar (GIF, PNG), enlace con ajustes, arrastrar y pegar imagen, portapapeles, cámara simulada, atajos de teclado y la versión en inglés.
 
 ## Licencia
 

@@ -2087,6 +2087,11 @@ body.is-immersive .sobel-split-stage.is-idle-ui .ascii-canvas {
     gap: 4px;
   }
 
+  /* ES / EN: dos letras, botón angosto para dejarle sitio al título */
+  .header-actions .btn-lang {
+    padding: 4px 6px;
+  }
+
   .ascii-viewport-wrapper {
     gap: 6px;
     padding: 6px 5px 8px;

@@ -1,5 +1,6 @@
 // Lupa Rayos X: inspecciona la celda bajo el cursor (o el dedo) y explica su carácter.
 import { getSampledReferenceCanvas } from '../sobelEngine.js';
+import { L } from './i18n.js';
 import { invalidateCanvasLayout, isCompactLayout } from './layout.js';
 import { state } from './state.js';
 
@@ -104,7 +105,9 @@ export function updateXRayMagnifierLens(cellInfo) {
   const displayColor = cell.char !== ' ' || cell.edgeChar !== ' ' ? `rgb(${cell.r}, ${cell.g}, ${cell.b})` : '#94a3b8';
 
   if (coordEl) {
-    coordEl.textContent = isPromptState ? 'Desliza sobre la flor' : `celda (${col}, ${row})`;
+    coordEl.textContent = isPromptState
+      ? L('Desliza sobre la flor', 'Slide over the flower')
+      : `${L('celda', 'cell')} (${col}, ${row})`;
   }
   if (arrowEl) {
     arrowEl.textContent = cell.arrowChar !== ' ' ? cell.arrowChar : '•';
@@ -119,15 +122,27 @@ export function updateXRayMagnifierLens(cellInfo) {
   }
   if (explainEl) {
     if (isPromptState) {
-      explainEl.textContent = 'Toca o arrastra el dedo por los pétalos para inspeccionar y crear viento';
+      explainEl.textContent = L(
+        'Toca o arrastra el dedo por los pétalos para inspeccionar y crear viento',
+        'Tap or drag your finger across the petals to inspect them and make wind'
+      );
     } else if (cell.isEdge) {
       const dirDesc =
-        cell.edgeChar === '|' ? 'Borde vertical' : cell.edgeChar === '-' ? 'Borde horizontal' : 'Borde diagonal';
-      explainEl.textContent = `${dirDesc} (|G|=${cell.mag}) → traza '${cell.edgeChar}'`;
+        cell.edgeChar === '|'
+          ? L('Borde vertical', 'Vertical edge')
+          : cell.edgeChar === '-'
+            ? L('Borde horizontal', 'Horizontal edge')
+            : L('Borde diagonal', 'Diagonal edge');
+      explainEl.textContent = `${dirDesc} (|G|=${cell.mag}) → ${L('traza', 'draws')} '${cell.edgeChar}'`;
     } else if (cell.char !== ' ') {
-      explainEl.textContent = `Interior de pétalo (luz=${cell.lum}) → sombrea '${cell.char}'`;
+      explainEl.textContent = L(
+        `Interior de pétalo (luz=${cell.lum}) → sombrea '${cell.char}'`,
+        `Inside a petal (light=${cell.lum}) → shades '${cell.char}'`
+      );
     } else {
-      explainEl.textContent = `Fondo oscuro (|G|=${cell.mag}) → toca un pétalo`;
+      const bgName =
+        state.background === 'light' ? L('Fondo claro', 'Light background') : L('Fondo oscuro', 'Dark background');
+      explainEl.textContent = `${bgName} (|G|=${cell.mag}) → ${L('toca un pétalo', 'tap a petal')}`;
     }
   }
 

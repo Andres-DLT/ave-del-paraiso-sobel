@@ -1,6 +1,7 @@
 // Controles del escenario y de la página: vistas, texto seleccionable, brillo neón, pantalla
 // completa, barra que se atenúa, menú Exportar, pestañas del teléfono y guía de primera visita.
 import { recomputeAndRender } from './frame.js';
+import { L } from './i18n.js';
 import { invalidateCanvasLayout, isCompactLayout } from './layout.js';
 import { isAnimating, startAnimationLoop } from './loop.js';
 import {
@@ -132,8 +133,13 @@ export function setImmersive(on) {
   if (btn) {
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-pressed', String(on));
-    btn.setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Pantalla completa');
-    btn.title = on ? 'Salir de pantalla completa (F o Esc)' : 'Modo inmersivo a pantalla completa (F)';
+    btn.setAttribute(
+      'aria-label',
+      on ? L('Salir de pantalla completa', 'Exit full screen') : L('Pantalla completa', 'Full screen')
+    );
+    btn.title = on
+      ? L('Salir de pantalla completa (F o Esc)', 'Exit full screen (F or Esc)')
+      : L('Modo inmersivo a pantalla completa (F)', 'Immersive full-screen mode (F)');
   }
 
   const stage = document.getElementById('sobel-split-stage');

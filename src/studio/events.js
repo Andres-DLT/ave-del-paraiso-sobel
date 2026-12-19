@@ -3,6 +3,7 @@ import { gridToAnsiText, gridToPlainText } from '../sobelEngine.js';
 import { copyText, handleExportMedia, handleExportPng, handleRunPyodide } from './actions.js';
 import { flashCodeStages, renderKernelMatrices, renderLiveCodeDock, setCodeFocus } from './codeDock.js';
 import { recomputeAndRender } from './frame.js';
+import { L, switchLanguage } from './i18n.js';
 import { bindImageDropAndPaste } from './imageDrop.js';
 import { invalidateCanvasLayout, isCompactLayout } from './layout.js';
 import { startAnimationLoop } from './loop.js';
@@ -113,6 +114,10 @@ export function bindEvents() {
   });
 
   document.getElementById('btn-toggle-neon')?.addEventListener('click', () => setNeonGlow(!state.neonGlow));
+  // ES / EN: guarda la elección y recarga; los ajustes de cv2.Sobel siguen en la dirección
+  document.getElementById('btn-language')?.addEventListener('click', e => {
+    switchLanguage(e.currentTarget.dataset.lang, buildShareUrl(window.location.href, state));
+  });
   document.getElementById('btn-toggle-immersive')?.addEventListener('click', () => setImmersive(!state.immersive));
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && state.immersive) setImmersive(false);
@@ -321,24 +326,45 @@ export function bindEvents() {
   // Botones de copiar al portapapeles
   document.getElementById('btn-copy-ascii')?.addEventListener('click', () => {
     if (!state.gridData) return;
-    copyText(gridToPlainText(state.gridData), 'Arte ASCII copiado al portapapeles');
+    copyText(
+      gridToPlainText(state.gridData),
+      L('Arte ASCII copiado al portapapeles', 'ASCII art copied to the clipboard')
+    );
   });
 
   document.getElementById('btn-copy-ansi')?.addEventListener('click', () => {
     if (!state.gridData) return;
-    copyText(gridToAnsiText(state.gridData), 'Arte ASCII con color ANSI 24-bit copiado para terminal');
+    copyText(
+      gridToAnsiText(state.gridData),
+      L(
+        'Arte ASCII con color ANSI 24-bit copiado para terminal',
+        'ASCII art with 24-bit ANSI color copied for the terminal'
+      )
+    );
   });
 
   document.getElementById('btn-copy-python')?.addEventListener('click', () => {
-    copyText(buildStandalonePythonScript(state), 'Script Python cv2.Sobel copiado con tus parámetros actuales');
+    copyText(
+      buildStandalonePythonScript(state),
+      L(
+        'Script Python cv2.Sobel copiado con tus parámetros actuales',
+        'cv2.Sobel Python script copied with your current settings'
+      )
+    );
   });
 
   document.getElementById('btn-copy-link')?.addEventListener('click', () => {
-    copyText(buildShareUrl(window.location.href, state), 'Enlace copiado: abre la flor con tus mismos ajustes');
+    copyText(
+      buildShareUrl(window.location.href, state),
+      L(
+        'Enlace copiado: abre la flor con tus mismos ajustes',
+        'Link copied: it opens the flower with your same settings'
+      )
+    );
   });
 
   document.getElementById('btn-copy-cli')?.addEventListener('click', () => {
     const cliText = document.getElementById('live-cli-command')?.textContent?.replace(/^\$\s*/, '') || '';
-    copyText(cliText, 'Comando de terminal copiado');
+    copyText(cliText, L('Comando de terminal copiado', 'Terminal command copied'));
   });
 }

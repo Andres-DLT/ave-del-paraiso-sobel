@@ -8,8 +8,10 @@
 //   codeDock.js     código Python en vivo                     xray.js      lupa Rayos X
 //   stage.js        controles del escenario y de la página    pointer.js   gestos sobre el lienzo
 //   events.js       conecta botones, atajos y deslizadores    actions.js   exportar y Python real
+//   i18n.js         idioma (español / inglés) y textos con L('es', 'en')
 import { renderKernelMatrices, setCodeFocus } from './studio/codeDock.js';
 import { bindEvents } from './studio/events.js';
+import { LANG } from './studio/i18n.js';
 import { isCompactLayout } from './studio/layout.js';
 import { initPollenParticles } from './studio/particles.js';
 import { CURTAIN_HINT_STORAGE_KEY, NEON_STORAGE_KEY, reducedMotion, safeStorageGet } from './studio/preferences.js';
@@ -20,7 +22,21 @@ import { paramsFromQuery } from './studio/shareLink.js';
 import { state } from './studio/state.js';
 import { syncChoreoButtons } from './studio/story.js';
 
+// El HTML llega en español; en inglés se cambian el idioma del documento, el título y la descripción
+function applyDocumentLanguage() {
+  document.documentElement.lang = LANG;
+  if (LANG !== 'en') return;
+  document.title = 'Bird of Paradise — ASCII Art with cv2.Sobel & Live Code';
+  document
+    .querySelector('meta[name="description"]')
+    ?.setAttribute(
+      'content',
+      'Interactive studio and Python terminal script that turns the Bird of Paradise flower (Strelitzia reginae) into directional ASCII art using cv2.Sobel, np.hypot and np.arctan2, step by step with live code below.'
+    );
+}
+
 function init() {
+  applyDocumentLanguage();
   // Un enlace compartido trae sus parámetros de cv2.Sobel en la URL (?width=96&threshold=40…)
   Object.assign(state, paramsFromQuery(window.location.search));
   initPollenParticles(reducedMotion ? 8 : 28);
