@@ -1076,8 +1076,32 @@ function isMobileViewport() {
 // las fuentes o cuando cambian las barras, nunca al pasar el cursor ni en cada cuadro.
 let canvasLayout = null;
 
+// Esquina que ocupa la insignia EN VIVO, en coordenadas del lienzo: las etiquetas de la cortina
+// que caerían debajo de ella bajan para no quedar tapadas. Se mide al mostrarla y al redimensionar.
+let liveBadgeBox = null;
+// Altura actual de las etiquetas de la cortina: se deslizan (no saltan) al bajar o subir
+let curtainLabelY = null;
+
 function invalidateCanvasLayout() {
   canvasLayout = null;
+  measureLiveBadge();
+}
+
+function measureLiveBadge() {
+  const badge = document.getElementById('live-camera-badge');
+  const canvas = document.getElementById('ascii-canvas');
+  if (!badge || badge.hidden || !canvas || !canvas.offsetWidth) {
+    liveBadgeBox = null;
+    return;
+  }
+  // Si el CSS encoge el lienzo (max-width), pasamos de píxeles de pantalla a píxeles del lienzo
+  const k = (parseFloat(canvas.style.width) || canvas.offsetWidth) / canvas.offsetWidth;
+  liveBadgeBox = {
+    left: (badge.offsetLeft - canvas.offsetLeft) * k,
+    right: (badge.offsetLeft + badge.offsetWidth - canvas.offsetLeft) * k,
+    top: (badge.offsetTop - canvas.offsetTop) * k,
+    bottom: (badge.offsetTop + badge.offsetHeight - canvas.offsetTop) * k
+  };
 }
 
 function visibleHeight(el) {
@@ -1381,26 +1405,42 @@ function drawAsciiGridToCanvas() {
     ctx.lineTo(splitX, padY + innerH);
     ctx.stroke();
 
-    // Etiquetas "FOTO REAL" | "ARTE ASCII cv2.Sobel"
+    // Etiquetas "FOTO HD" (o "CÁMARA") | "ASCII Sobel"
     ctx.font = `700 11px "JetBrains Mono", monospace`;
     ctx.textBaseline = 'middle';
-    if (splitX > padX + 95) {
+    const showLeftLabel = splitX > padX + 95;
+    const showRightLabel = splitX < padX + innerW - 125;
+    // Si la insignia EN VIVO taparía alguna etiqueta, las dos bajan juntas justo debajo de ella
+    const topY = padY + 10;
+    let targetLabelY = topY;
+    const badge = state.sourceType === 'camera' ? liveBadgeBox : null;
+    if (badge) {
+      const overlaps = (x0, x1) => x0 < badge.right + 6 && x1 > badge.left - 6 && topY < badge.bottom + 4;
+      if ((showLeftLabel && overlaps(splitX - 78, splitX - 8)) || (showRightLabel && overlaps(splitX + 8, splitX + 104))) {
+        targetLabelY = Math.round(badge.bottom + 6);
+      }
+    }
+    const easeLabels = state.motionPlaying && !reducedMotion && curtainLabelY !== null;
+    curtainLabelY = easeLabels ? curtainLabelY + (targetLabelY - curtainLabelY) * 0.22 : targetLabelY;
+    if (Math.abs(curtainLabelY - targetLabelY) < 0.5) curtainLabelY = targetLabelY;
+    const labelY = Math.round(curtainLabelY);
+    if (showLeftLabel) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.fillRect(splitX - 78, padY + 10, 70, 22);
+      ctx.fillRect(splitX - 78, labelY, 70, 22);
       ctx.strokeStyle = 'rgba(250, 204, 46, 0.6)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(splitX - 78, padY + 10, 70, 22);
+      ctx.strokeRect(splitX - 78, labelY, 70, 22);
       ctx.fillStyle = '#fde047';
-      ctx.fillText(state.sourceType === 'camera' ? 'CÁMARA' : 'FOTO HD', splitX - 68, padY + 21);
+      ctx.fillText(state.sourceType === 'camera' ? 'CÁMARA' : 'FOTO HD', splitX - 68, labelY + 11);
     }
-    if (splitX < padX + innerW - 125) {
+    if (showRightLabel) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.fillRect(splitX + 8, padY + 10, 96, 22);
+      ctx.fillRect(splitX + 8, labelY, 96, 22);
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(splitX + 8, padY + 10, 96, 22);
+      ctx.strokeRect(splitX + 8, labelY, 96, 22);
       ctx.fillStyle = '#38bdf8';
-      ctx.fillText('ASCII Sobel', splitX + 16, padY + 21);
+      ctx.fillText('ASCII Sobel', splitX + 16, labelY + 11);
     }
 
     // Tirador central circular (arrastrable siempre que la cortina esté visible)
@@ -2122,6 +2162,8 @@ function syncCameraUI() {
   const pipTitle = document.getElementById('pip-title');
   if (pipTitle) pipTitle.textContent = on ? 'Tu cámara' : 'Foto Original';
   document.body.classList.toggle('is-live-camera', on);
+  // El ancho de la insignia cambia con "En vivo"/"En pausa" y con el botón de cambiar cámara
+  measureLiveBadge();
 }
 
 function getFullStandalonePythonCode() {
