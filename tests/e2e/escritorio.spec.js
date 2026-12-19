@@ -382,3 +382,35 @@ test('con movimiento reducido la historia no avanza sola', async ({ page }) => {
   await expect(pasoActual(page)).toHaveAttribute('aria-valuetext', /^Paso 1 de 5/);
   sinErrores();
 });
+
+test('con movimiento reducido todo empieza en pausa y el primer clic reproduce', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page, { movimientoReducido: true });
+  const reproducir = page.locator('#btn-story-autoplay');
+  await expect(reproducir).toHaveAttribute('aria-pressed', 'false');
+  await expect(reproducir).toHaveAttribute('aria-label', 'Reproducir la historia');
+  await expect(page.locator('#btn-toggle-motion')).toHaveText('Flor en pausa');
+
+  await reproducir.click();
+  await expect(reproducir).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#btn-toggle-motion')).toHaveText('Flor Viva');
+  await expect(pasoActual(page)).toHaveAttribute('aria-valuetext', /^Paso 2 de 5/, { timeout: 8_000 });
+  sinErrores();
+});
+
+test('pausar la flor también pausa la historia, y al reanudar sigue en el mismo paso', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const reproducir = page.locator('#btn-story-autoplay');
+  await expect(reproducir).toHaveAttribute('aria-pressed', 'true');
+
+  await page.locator('#btn-toggle-motion').click();
+  await expect(reproducir).toHaveAttribute('aria-pressed', 'false');
+  const paso = await pasoActual(page).getAttribute('aria-valuetext');
+  await page.waitForTimeout(3_500);
+  await expect(pasoActual(page)).toHaveAttribute('aria-valuetext', paso);
+
+  await reproducir.click();
+  await expect(reproducir).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#btn-toggle-motion')).toHaveText('Flor Viva');
+  await expect(pasoActual(page)).toHaveAttribute('aria-valuetext', paso);
+  sinErrores();
+});

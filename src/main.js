@@ -21,6 +21,11 @@ import { syncChoreoButtons } from './studio/story.js';
 
 function init() {
   initPollenParticles(reducedMotion ? 8 : 28);
+  // Con movimiento reducido nada arranca solo: la flor y la historia empiezan en pausa
+  if (reducedMotion) {
+    state.motionPlaying = false;
+    state.storyAutoCycle = false;
+  }
   state.curtainHintSeen = Boolean(safeStorageGet(CURTAIN_HINT_STORAGE_KEY));
   state.neonGlow = safeStorageGet(NEON_STORAGE_KEY) !== '0';
   buildShellHTML();

@@ -50,7 +50,8 @@ export function updateStoryBannerUI() {
   const actObj = STORY_ACTS[Math.max(0, Math.min(4, state.storyAct - 1))];
   const overall = isStory ? (state.storyAct - 1 + state.storyActProgress) / 5 : 0;
   const permille = Math.round(overall * 1000);
-  const sig = `${state.storyAct}|${permille}|${state.choreography}|${state.storyAutoCycle}`;
+  const playing = isStory && state.storyAutoCycle && state.motionPlaying;
+  const sig = `${state.storyAct}|${permille}|${state.choreography}|${playing}`;
   if (sig === lastStoryBannerSig) return;
   lastStoryBannerSig = sig;
 
@@ -79,7 +80,6 @@ export function updateStoryBannerUI() {
   const bar = document.getElementById('stage-control-bar');
   if (bar) bar.classList.toggle('is-story', isStory);
 
-  const playing = state.storyAutoCycle && isStory;
   const autoBtn = document.getElementById('btn-story-autoplay');
   if (autoBtn) {
     autoBtn.classList.toggle('is-playing', playing);
@@ -180,17 +180,27 @@ export function seekTimeline(overall, playing) {
   selectStoryAct(act, playing, clamped * 5 - (act - 1));
 }
 
+// Decide según lo que se ve: la historia solo avanza si el paso está en automático y la flor se mueve
 export function toggleStoryPlayback() {
+  const wasPlaying = state.choreography === 'story' && state.storyAutoCycle && state.motionPlaying;
   if (!state.motionPlaying) setMotionPlaying(true);
   if (state.choreography !== 'story') {
     selectStoryAct(1, true, 0);
     return;
   }
+  if (wasPlaying) {
+    selectStoryAct(state.storyAct, false, state.storyActProgress);
+    return;
+  }
   const resumeFrom = state.storyActProgress >= 0.98 ? 0 : state.storyActProgress;
-  selectStoryAct(state.storyAct, !state.storyAutoCycle, state.storyAutoCycle ? state.storyActProgress : resumeFrom);
+  selectStoryAct(state.storyAct, true, resumeFrom);
 }
 
 export function setMotionPlaying(playing) {
+  // Al reanudar, el paso sigue donde quedó en vez de saltar por el tiempo que estuvo en pausa
+  if (playing && !state.motionPlaying && state.choreography === 'story' && state.storyAutoCycle) {
+    storyActStartTime = performance.now() - state.storyActProgress * (ACT_DURATIONS_MS[state.storyAct - 1] || 3200);
+  }
   state.motionPlaying = playing;
   const motionBtn = document.getElementById('btn-toggle-motion');
   if (motionBtn) {
@@ -198,6 +208,7 @@ export function setMotionPlaying(playing) {
     motionBtn.setAttribute('aria-pressed', String(playing));
     motionBtn.textContent = playing ? 'Flor Viva' : 'Flor en pausa';
   }
+  updateStoryBannerUI();
   syncCameraUI();
 }
 
