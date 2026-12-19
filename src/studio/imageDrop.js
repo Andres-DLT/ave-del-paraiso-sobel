@@ -1,6 +1,7 @@
 // Otra forma de subir una imagen: arrastrarla sobre la página o pegarla con Ctrl+V (Cmd+V).
 // Usa el mismo camino que el botón «Subir otra flor / imagen…».
 import { loadUploadedImage } from './sources.js';
+import { L } from './i18n.js';
 import { showToast } from './toast.js';
 
 const carriesFiles = e => Array.from(e.dataTransfer?.types || []).includes('Files');
@@ -39,7 +40,11 @@ export function bindImageDropAndPaste() {
     setOverlay(false);
     const file = firstImageFile(e.dataTransfer.files);
     if (file) loadUploadedImage(file);
-    else showToast('Eso no es una imagen: prueba con un JPG, PNG o WebP', 3600);
+    else
+      showToast(
+        L('Eso no es una imagen: prueba con un JPG, PNG o WebP', 'That is not an image: try a JPG, PNG or WebP'),
+        3600
+      );
   });
 
   window.addEventListener('paste', e => {

@@ -1,6 +1,7 @@
-// Panel de código en vivo: las 12 líneas de Python sincronizadas con la flor, la nota en español,
+// Panel de código en vivo: las 12 líneas de Python sincronizadas con la flor, la nota de cada línea,
 // el comando de terminal y las matrices del kernel de cv2.Sobel.
 import { CHAR_RAMPS, KERNEL_PRESETS } from '../sobelEngine.js';
+import { L } from './i18n.js';
 import { buildCliArgs } from './pythonExport.js';
 import { state } from './state.js';
 
@@ -46,27 +47,39 @@ export function getLivePythonLines() {
       num: '01',
       stage: 'import',
       badge: 'import',
-      explain: 'Importamos OpenCV (cv2) para visión artificial y NumPy (np) para cálculo matricial rápido.',
+      explain: L(
+        'Importamos OpenCV (cv2) para visión artificial y NumPy (np) para cálculo matricial rápido.',
+        'We import OpenCV (cv2) for computer vision and NumPy (np) for fast matrix math.'
+      ),
       html: `<span class="tok-kw">import</span> cv2, numpy <span class="tok-kw">as</span> np, sys`
     },
     {
       num: '02',
       stage: 'input',
-      badge: 'foto real',
+      badge: L('foto real', 'real photo'),
       explain:
         state.sourceType === 'camera'
-          ? 'Leemos un cuadro en vivo de tu cámara (cv2.VideoCapture). Se procesa solo en tu navegador.'
-          : 'Cargamos la fotografía real de la flor Ave del Paraíso (o el modelo cinético 2D).',
+          ? L(
+              'Leemos un cuadro en vivo de tu cámara (cv2.VideoCapture). Se procesa solo en tu navegador.',
+              'We read a live frame from your camera (cv2.VideoCapture). It is processed only in your browser.'
+            )
+          : L(
+              'Cargamos la fotografía real de la flor Ave del Paraíso (o el modelo cinético 2D).',
+              'We load the real photo of the Bird of Paradise flower (or the 2D kinetic model).'
+            ),
       html:
         state.sourceType === 'camera'
-          ? `ok, img = cv2.<span class="tok-fn">VideoCapture</span>(<span class="tok-num">0</span>).<span class="tok-fn">read</span>()  <span class="tok-cmt"># tu cámara en vivo</span>`
+          ? `ok, img = cv2.<span class="tok-fn">VideoCapture</span>(<span class="tok-num">0</span>).<span class="tok-fn">read</span>()  <span class="tok-cmt"># ${L('tu cámara en vivo', 'your live camera')}</span>`
           : `img = cv2.<span class="tok-fn">imread</span>(<span class="tok-str">${imgName}</span>)  <span class="tok-cmt"># Strelitzia reginae</span>`
     },
     {
       num: '03',
       stage: 'resize',
-      badge: 'rejilla',
-      explain: `Ajustamos la imagen a una cuadrícula de ${state.cols} columnas × ${state.gridData ? state.gridData.rows : 53} filas de caracteres ASCII.`,
+      badge: L('rejilla', 'grid'),
+      explain: L(
+        `Ajustamos la imagen a una cuadrícula de ${state.cols} columnas × ${state.gridData ? state.gridData.rows : 53} filas de caracteres ASCII.`,
+        `We fit the image to a grid of ${state.cols} columns × ${state.gridData ? state.gridData.rows : 53} rows of ASCII characters.`
+      ),
       html: `resized = cv2.<span class="tok-fn">resize</span>(img, (<span class="tok-live-val">${state.cols}</span>, <span class="tok-num">${
         state.gridData ? state.gridData.rows : 53
       }</span>), interpolation=cv2.INTER_AREA)`
@@ -74,8 +87,11 @@ export function getLivePythonLines() {
     {
       num: '04',
       stage: 'hsv',
-      badge: 'color vivo',
-      explain: `Multiplicamos la saturación (${state.saturationBoost.toFixed(2)}×) y el brillo (${state.contrastBoost.toFixed(2)}×) para encender el naranja y azul cobalto.`,
+      badge: L('color vivo', 'vivid color'),
+      explain: L(
+        `Multiplicamos la saturación (${state.saturationBoost.toFixed(2)}×) y el brillo (${state.contrastBoost.toFixed(2)}×) para encender el naranja y azul cobalto.`,
+        `We multiply the saturation (${state.saturationBoost.toFixed(2)}×) and the brightness (${state.contrastBoost.toFixed(2)}×) to light up the orange and cobalt blue.`
+      ),
       html: `hsv = cv2.<span class="tok-fn">cvtColor</span>(resized, cv2.COLOR_BGR2HSV) * [<span class="tok-num">1</span>, <span class="tok-live-val">${state.saturationBoost.toFixed(
         2
       )}</span>, <span class="tok-live-val">${state.contrastBoost.toFixed(2)}</span>]`
@@ -83,59 +99,82 @@ export function getLivePythonLines() {
     {
       num: '05',
       stage: 'blur',
-      badge: 'suavizado',
-      explain:
+      badge: L('suavizado', 'smoothing'),
+      explain: L(
         'Convertimos a escala de grises y aplicamos un filtro Gaussiano 3×3 para limpiar ruido antes de medir bordes.',
+        'We convert to grayscale and apply a 3×3 Gaussian filter to clean up noise before measuring edges.'
+      ),
       html: `gray = cv2.<span class="tok-fn">GaussianBlur</span>(cv2.<span class="tok-fn">cvtColor</span>(resized, cv2.COLOR_BGR2GRAY), (<span class="tok-num">3</span>, <span class="tok-num">3</span>), <span class="tok-num">0</span>)`
     },
     {
       num: '06',
       stage: 'sobel_x',
       badge: 'Sobel Gx (|)',
-      explain: 'Derivada horizontal Gx: detecta dónde cambia la luz de izquierda a derecha (bordes verticales "|").',
+      explain: L(
+        'Derivada horizontal Gx: detecta dónde cambia la luz de izquierda a derecha (bordes verticales "|").',
+        'Horizontal derivative Gx: finds where the light changes from left to right (vertical edges "|").'
+      ),
       html: `gx = cv2.<span class="tok-fn">Sobel</span>(gray, cv2.CV_64F, <span class="tok-num">1</span>, <span class="tok-num">0</span>, <span class="tok-live-val">${preset.pyArg}</span>)  <span class="tok-cmt"># ∂I/∂x → |</span>`
     },
     {
       num: '07',
       stage: 'sobel_y',
       badge: 'Sobel Gy (-)',
-      explain: 'Derivada vertical Gy: detecta dónde cambia la luz de arriba a abajo (bordes horizontales "-").',
+      explain: L(
+        'Derivada vertical Gy: detecta dónde cambia la luz de arriba a abajo (bordes horizontales "-").',
+        'Vertical derivative Gy: finds where the light changes from top to bottom (horizontal edges "-").'
+      ),
       html: `gy = cv2.<span class="tok-fn">Sobel</span>(gray, cv2.CV_64F, <span class="tok-num">0</span>, <span class="tok-num">1</span>, <span class="tok-live-val">${preset.pyArg}</span>)  <span class="tok-cmt"># ∂I/∂y → -</span>`
     },
     {
       num: '08',
       stage: 'mag',
-      badge: 'fuerza |G|',
-      explain: 'Teorema de Pitágoras hypot(Gx, Gy): calcula qué tan fuerte es el borde de cada pétalo de 0 a 255.',
+      badge: L('fuerza |G|', 'strength |G|'),
+      explain: L(
+        'Teorema de Pitágoras hypot(Gx, Gy): calcula qué tan fuerte es el borde de cada pétalo de 0 a 255.',
+        'Pythagorean theorem hypot(Gx, Gy): measures how strong each petal edge is, from 0 to 255.'
+      ),
       html: `mag = np.<span class="tok-fn">hypot</span>(gx, gy) / np.<span class="tok-fn">hypot</span>(gx, gy).<span class="tok-fn">max</span>() * <span class="tok-num">255.0</span>`
     },
     {
       num: '09',
       stage: 'angle',
-      badge: 'ángulo θ°',
-      explain: 'Arcotangente arctan2(Gy, Gx): calcula el ángulo exacto (0° a 180°) hacia donde se inclina cada pétalo.',
+      badge: L('ángulo θ°', 'angle θ°'),
+      explain: L(
+        'Arcotangente arctan2(Gy, Gx): calcula el ángulo exacto (0° a 180°) hacia donde se inclina cada pétalo.',
+        'Arctangent arctan2(Gy, Gx): finds the exact angle (0° to 180°) each petal leans toward.'
+      ),
       html: `angle = (np.<span class="tok-fn">degrees</span>(np.<span class="tok-fn">arctan2</span>(gy, gx)) + <span class="tok-num">180.0</span>) % <span class="tok-num">180.0</span>`
     },
     {
       num: '10',
       stage: 'map_edge',
-      badge: 'brújula /|\\-',
-      explain: "Traduce el ángulo θ° al símbolo ASCII que dibuja la inclinación real del pétalo: '|', '/', '-' o '\\'.",
+      badge: L('brújula /|\\-', 'compass /|\\-'),
+      explain: L(
+        "Traduce el ángulo θ° al símbolo ASCII que dibuja la inclinación real del pétalo: '|', '/', '-' o '\\'.",
+        "Turns the angle θ° into the ASCII symbol that draws the petal's real slant: '|', '/', '-' or '\\'."
+      ),
       html: `edge_ch = np.<span class="tok-fn">select</span>([angle&lt;<span class="tok-num">22.5</span>, angle&lt;<span class="tok-num">67.5</span>, angle&lt;<span class="tok-num">112.5</span>, angle&lt;<span class="tok-num">157.5</span>], [<span class="tok-str">'|'</span>,<span class="tok-str">'/'</span>,<span class="tok-str">'-'</span>,<span class="tok-str">'\\\\'</span>], <span class="tok-str">'|'</span>)`
     },
     {
       num: '11',
       stage: 'compose',
-      badge: 'contorno+luz',
-      explain: `Si la fuerza del borde supera ${state.edgeThreshold}, dibuja el trazo direccional (/|\\-); si es interior, sombrea por brillo.`,
+      badge: L('contorno+luz', 'outline+light'),
+      explain: L(
+        `Si la fuerza del borde supera ${state.edgeThreshold}, dibuja el trazo direccional (/|\\-); si es interior, sombrea por brillo.`,
+        `If the edge strength is above ${state.edgeThreshold}, it draws the directional stroke (/|\\-); inside, it shades by brightness.`
+      ),
       html: `glyph = np.<span class="tok-fn">where</span>(mag &gt;= <span class="tok-live-val">${state.edgeThreshold}</span>, edge_ch, <span class="tok-str">"${rampStr}"</span>[lum_idx])`
     },
     {
       num: '12',
       stage: 'render',
       badge: 'ANSI 24-bit',
-      explain: 'Imprime cada carácter coloreado con su código RGB real de 24 bits y anima la flor en tiempo real.',
-      html: `sys.stdout.<span class="tok-fn">write</span>(<span class="tok-str">f"\\033[38;2;{r};{g};{b}m{glyph}\\033[0m"</span>)  <span class="tok-cmt"># modo=${state.viewMode}</span>`
+      explain: L(
+        'Imprime cada carácter coloreado con su código RGB real de 24 bits y anima la flor en tiempo real.',
+        'Prints each character colored with its real 24-bit RGB code and animates the flower in real time.'
+      ),
+      html: `sys.stdout.<span class="tok-fn">write</span>(<span class="tok-str">f"\\033[38;2;{r};{g};{b}m{glyph}\\033[0m"</span>)  <span class="tok-cmt"># ${L('modo', 'mode')}=${state.viewMode}</span>`
     }
   ];
 }
@@ -146,7 +185,7 @@ export function renderLiveCodeDock(force = false) {
 
   const rows = state.gridData ? state.gridData.rows : 53;
   const flashedKey = Array.from(state.flashedStages).sort().join(',');
-  const sig = `${state.sourceType}|${state.cols}x${rows}|${state.edgeThreshold}|${state.kernelKey}|${state.saturationBoost}|${state.contrastBoost}|${state.rampKey}|${state.viewMode}|${state.activeCodeLine}|${flashedKey}|${state.codeFocus}`;
+  const sig = `${state.sourceType}|${state.cols}x${rows}|${state.edgeThreshold}|${state.kernelKey}|${state.saturationBoost}|${state.contrastBoost}|${state.rampKey}|${state.bgCutoff}|${state.background}|${state.viewMode}|${state.activeCodeLine}|${flashedKey}|${state.codeFocus}`;
 
   if (!force && sig === lastCodeDockSig) return;
   lastCodeDockSig = sig;
@@ -156,7 +195,7 @@ export function renderLiveCodeDock(force = false) {
 
   const explainerTextEl = document.getElementById('code-plain-explainer-text');
   if (explainerTextEl && activeLineObj) {
-    explainerTextEl.innerHTML = `<strong>Línea ${activeLineObj.num} (${activeLineObj.badge}):</strong> ${activeLineObj.explain}`;
+    explainerTextEl.innerHTML = `<strong>${L('Línea', 'Line')} ${activeLineObj.num} (${activeLineObj.badge}):</strong> ${activeLineObj.explain}`;
   }
 
   container.classList.toggle('is-focus', state.codeFocus);
@@ -198,7 +237,7 @@ export function setCodeFocus(focus) {
   state.codeFocus = focus;
   const btn = document.getElementById('btn-toggle-code-focus');
   if (btn) {
-    btn.textContent = focus ? '▾ Ver 12 líneas' : '▴ Solo línea activa';
+    btn.textContent = focus ? L('▾ Ver 12 líneas', '▾ Show 12 lines') : L('▴ Solo línea activa', '▴ Active line only');
     btn.setAttribute('aria-pressed', String(!focus));
   }
   renderLiveCodeDock(true);

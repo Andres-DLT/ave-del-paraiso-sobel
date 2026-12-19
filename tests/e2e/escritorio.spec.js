@@ -586,3 +586,62 @@ test('un enlace con recorte de fondo abre con esos controles', async ({ page }) 
   await expect(page.locator('#select-background')).toHaveValue('light');
   sinErrores();
 });
+
+test.describe('en inglés', () => {
+  // Un navegador en inglés sin preferencia guardada
+  test.use({ locale: 'en-US' });
+
+  test('un navegador en inglés ve el estudio en inglés', async ({ page }) => {
+    const { sinErrores } = await abrirEstudio(page);
+    await expect(page).toHaveTitle(/Bird of Paradise/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#pip-title')).toHaveText('Original Photo');
+    await expect(page.locator('#btn-language')).toHaveText('ES');
+    await expect(page.locator('#story-banner-badge')).toHaveText(/^STEP \d OF 5$/);
+    await expect(page.locator('#code-plain-explainer-text')).toContainText(/^Line \d\d/);
+
+    const modos = page.getByRole('radiogroup', { name: 'Animation mode' });
+    await modos.getByRole('radio', { name: 'Curtain' }).click();
+    await expect(page.locator('#story-banner-badge')).toHaveText('CURTAIN MODE');
+    await expect(page.locator('#toast-msg')).toContainText('Drag the yellow handle');
+    // El comando de terminal es el mismo en los dos idiomas
+    await expect(comandoCli(page)).toHaveText('$ python3 ave_del_paraiso_sobel.py --width 88 --threshold 52');
+    sinErrores();
+  });
+
+  test('el botón ES vuelve al español, lo recuerda y conserva los ajustes', async ({ page }) => {
+    const { sinErrores } = await abrirEstudio(page, { ruta: './?width=96&mode=edges' });
+    // Recién movido: la dirección aún no se actualizó, pero el ajuste no se pierde al recargar
+    await moverDeslizador(page, '#slider-threshold', 70);
+    await page.locator('#btn-language').click();
+
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await expect(page).toHaveTitle(/Ave del Paraíso/);
+    await esperarFlorDibujada(page);
+    await expect(page.locator('#pip-title')).toHaveText('Foto Original');
+    await expect(page.locator('#btn-language')).toHaveText('EN');
+    await expect(page.locator('#slider-cols')).toHaveValue('96');
+    await expect(page.locator('#slider-threshold')).toHaveValue('70');
+    await expect(page.locator('#tab-mode-edges')).toHaveAttribute('aria-pressed', 'true');
+    expect(new URL(page.url()).searchParams.get('lang')).toBeNull();
+
+    await page.reload();
+    await esperarFlorDibujada(page);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    sinErrores();
+  });
+});
+
+test('?lang=en abre en inglés en un navegador en español y lo recuerda', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page, { ruta: './?lang=en' });
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#pip-title')).toHaveText('Original Photo');
+
+  await page.goto('./');
+  await esperarFlorDibujada(page);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.locator('#btn-language').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await esperarFlorDibujada(page);
+  sinErrores();
+});

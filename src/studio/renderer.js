@@ -2,6 +2,7 @@
 // retícula del kernel, texto seleccionable y miniatura de la foto original.
 import { drawWarpedSourceHD, getSampledReferenceCanvas, KERNEL_PRESETS } from '../sobelEngine.js';
 import { updateGlowLayer } from './glow.js';
+import { L } from './i18n.js';
 import { computeAvailableCanvasHeight, isMobileViewport, liveBadgeBox } from './layout.js';
 import { reducedMotion } from './preferences.js';
 import { state } from './state.js';
@@ -305,7 +306,11 @@ export function drawAsciiGridToCanvas() {
       ctx.lineWidth = 1;
       ctx.strokeRect(splitX - 78, labelY, 70, 22);
       ctx.fillStyle = '#fde047';
-      ctx.fillText(state.sourceType === 'camera' ? 'CÁMARA' : 'FOTO HD', splitX - 68, labelY + 11);
+      ctx.fillText(
+        state.sourceType === 'camera' ? L('CÁMARA', 'CAMERA') : L('FOTO HD', 'HD PHOTO'),
+        splitX - 68,
+        labelY + 11
+      );
     }
     if (showRightLabel) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';

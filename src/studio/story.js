@@ -9,6 +9,7 @@ import { reducedMotion } from './preferences.js';
 import { syncCameraUI } from './sources.js';
 import { toggleSelectableMode } from './stage.js';
 import { state } from './state.js';
+import { L } from './i18n.js';
 import { showToast } from './toast.js';
 
 // Duración de cada acto en el Modo Historia automático (ms)
@@ -71,7 +72,9 @@ export function updateStoryBannerUI() {
     timeline.setAttribute('aria-valuenow', String(Math.round(overall * 100)));
     timeline.setAttribute(
       'aria-valuetext',
-      isStory ? `Paso ${state.storyAct} de 5: ${actObj.chapter}` : 'Historia en pausa: elige un paso para empezar'
+      isStory
+        ? L(`Paso ${state.storyAct} de 5: ${actObj.chapter}`, `Step ${state.storyAct} of 5: ${actObj.chapter}`)
+        : L('Historia en pausa: elige un paso para empezar', 'Story paused: pick a step to start')
     );
   }
 
@@ -84,7 +87,10 @@ export function updateStoryBannerUI() {
   if (autoBtn) {
     autoBtn.classList.toggle('is-playing', playing);
     autoBtn.setAttribute('aria-pressed', String(playing));
-    autoBtn.setAttribute('aria-label', playing ? 'Pausar avance automático' : 'Reproducir la historia');
+    autoBtn.setAttribute(
+      'aria-label',
+      playing ? L('Pausar avance automático', 'Pause autoplay') : L('Reproducir la historia', 'Play the story')
+    );
   }
 
   const captionKey = isStory ? `story-${state.storyAct}` : state.choreography;
@@ -206,7 +212,7 @@ export function setMotionPlaying(playing) {
   if (motionBtn) {
     motionBtn.classList.toggle('active', playing);
     motionBtn.setAttribute('aria-pressed', String(playing));
-    motionBtn.textContent = playing ? 'Flor Viva' : 'Flor en pausa';
+    motionBtn.textContent = playing ? L('Flor Viva', 'Live Flower') : L('Flor en pausa', 'Flower paused');
   }
   updateStoryBannerUI();
   syncCameraUI();
@@ -226,7 +232,13 @@ export function setChoreography(choreoKey) {
     state.storyAct = 5;
     state.storyActProgress = 1;
     if (!state.curtainHintSeen) {
-      showToast('Arrastra el asa amarilla ↔ para comparar la foto con el arte ASCII', 3600);
+      showToast(
+        L(
+          'Arrastra el asa amarilla ↔ para comparar la foto con el arte ASCII',
+          'Drag the yellow handle ↔ to compare the photo with the ASCII art'
+        ),
+        3600
+      );
     }
   } else if (choreoKey === 'pulse') {
     state.storyAct = 5;
