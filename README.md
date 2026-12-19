@@ -81,25 +81,50 @@ La aplicación web reproduce con paridad matemática exacta el pipeline de `cv2.
 
 ```bash
 npm install
-npm test       # Verifica paridad 100% entre el motor JS y OpenCV en Python
 npm run dev
 ```
+
+Pruebas y revisión de estilo (las mismas que corre GitHub Actions antes de publicar):
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+npx playwright install chromium   # solo la primera vez
+npm test           # Paridad 100% entre el motor JS y OpenCV en Python, y valores por defecto iguales
+npm run test:e2e   # Pruebas de la interfaz en Chromium (escritorio y teléfono, con cámara simulada)
+npm run lint       # ESLint + Prettier
+ruff check . && ruff format --check .
+```
+
+`npm run format` aplica Prettier y las correcciones automáticas de ESLint.
 
 ---
 
 ## Estructura del repositorio
 
 - [`ave_del_paraiso_sobel.py`](ave_del_paraiso_sobel.py) — Script autónomo vectorizado con NumPy y OpenCV (`cv2.Sobel` con `ksize` 3, 5 o `-1`/`scharr`), ANSI TrueColor de 24 bits y panel de código en vivo abajo (copiado automáticamente a `public/` por Vite).
-- [`requirements.txt`](requirements.txt) — Dependencias de Python (`opencv-python`, `numpy`).
+- [`requirements.txt`](requirements.txt) — Dependencias de Python (`opencv-python`, `numpy`); [`requirements-dev.txt`](requirements-dev.txt) añade `ruff` para revisar el estilo.
 - [`public/ave-del-paraiso.jpg`](public/ave-del-paraiso.jpg) — Fotografía botánica en alto contraste de _Strelitzia reginae_ sobre fondo negro puro.
 - [`src/sobelEngine.js`](src/sobelEngine.js) — Motor de convolución Gaussiana + `cv2.Sobel` 3×3, 5×5 real y Scharr con `BORDER_REFLECT_101`, buffers reutilizables y paridad exacta con OpenCV.
 - [`src/exporter.js`](src/exporter.js) — Grabador y codificador de video WebM (`MediaRecorder`) y GIF animado (`gifenc`) en formato vertical 9:16.
 - [`src/pyodideRunner.js`](src/pyodideRunner.js) — Ejecutor opcional de Python real en el navegador (Pyodide + `opencv-python` + `numpy` en WebAssembly).
 - [`src/camera.js`](src/camera.js) — Cámara en vivo: abre el flujo con `getUserMedia`, recorta cada cuadro al centro (entre 3:4 y 4:3), lo pone en espejo con la cámara frontal y traduce los errores de permiso a mensajes claros.
-- [`src/main.js`](src/main.js) — Interfaz del estudio interactivo con código Python sincronizado abajo, inspector de celdas y vista vertical 9:16.
+- [`src/main.js`](src/main.js) — Punto de entrada del estudio: arma la página y conecta los módulos de `src/studio/`.
+- [`src/studio/`](src/studio) — La interfaz del estudio, un módulo por responsabilidad:
+  - [`state.js`](src/studio/state.js) — Estado compartido: parámetros de `cv2.Sobel`, modo, historia, cortina y fuente.
+  - [`shell.js`](src/studio/shell.js), [`icons.js`](src/studio/icons.js), [`content.js`](src/studio/content.js) — Estructura HTML, iconos y textos de la historia en 5 pasos.
+  - [`frame.js`](src/studio/frame.js) — Cálculo de cada cuadro: brisa, viento del cursor y `cv2.Sobel`.
+  - [`renderer.js`](src/studio/renderer.js), [`glow.js`](src/studio/glow.js), [`layout.js`](src/studio/layout.js) — Dibujo en el lienzo (pasos, cortina, ondas, polen), brillo neón y medidas del escenario.
+  - [`loop.js`](src/studio/loop.js), [`story.js`](src/studio/story.js), [`particles.js`](src/studio/particles.js) — Bucle de animación, historia y línea de tiempo, polen y ondas de choque.
+  - [`sources.js`](src/studio/sources.js) — Foto de estudio, flor cinética 2D, imagen subida y cámara en vivo.
+  - [`codeDock.js`](src/studio/codeDock.js), [`pythonExport.js`](src/studio/pythonExport.js) — Código Python en vivo, comando de terminal y script independiente con tus parámetros.
+  - [`xray.js`](src/studio/xray.js), [`pointer.js`](src/studio/pointer.js) — Lupa Rayos X y gestos sobre el lienzo (cortina ↔, viento, ondas).
+  - [`stage.js`](src/studio/stage.js), [`events.js`](src/studio/events.js), [`actions.js`](src/studio/actions.js) — Controles del escenario, conexión de botones y atajos, copiar, exportar y Python real.
+  - [`preferences.js`](src/studio/preferences.js), [`toast.js`](src/studio/toast.js) — Almacenamiento local, movimiento reducido y avisos.
 - [`tests/parity.test.mjs`](tests/parity.test.mjs) — Suite de pruebas automatizadas (`node --test`) que valida la paridad bit a bit entre JS y Python OpenCV.
+- [`tests/defaults.test.mjs`](tests/defaults.test.mjs) — Comprueba que el script y la web usan los mismos valores por defecto, que el `argparse` del script entiende el comando de «Copiar CLI» y que el script exportado se ejecuta.
 - [`tests/warp.test.mjs`](tests/warp.test.mjs) — Pruebas del dibujo de la foto HD de la cortina con la misma brisa que el arte ASCII.
 - [`tests/camera.test.mjs`](tests/camera.test.mjs) — Pruebas del recorte de la cámara, los mensajes de error y los controles de la cámara en vivo.
+- [`tests/e2e/`](tests/e2e) — Pruebas de la interfaz con Playwright en Chromium (escritorio y teléfono): modos, línea de tiempo, parámetros, exportar, portapapeles, cámara simulada y atajos de teclado.
 
 ## Licencia
 
