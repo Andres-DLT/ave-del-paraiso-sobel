@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="tinte" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f97924" stop-opacity="0.24" />
+      <stop offset="1" stop-color="#3b90f7" stop-opacity="0.2" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#07090e" />
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#tinte)" stroke="#f97924" stroke-opacity="0.55" stroke-width="2.5" />
+  <g fill="none" stroke-linecap="round" stroke-width="6">
+    <path d="M14 47 L24 17" stroke="#f97924" />
+    <path d="M32 15 L32 49" stroke="#fbc02d" />
+    <path d="M40 17 L50 47" stroke="#3b90f7" />
+  </g>
+</svg>

@@ -414,3 +414,143 @@ test('pausar la flor también pausa la historia, y al reanudar sigue en el mismo
   await expect(pasoActual(page)).toHaveAttribute('aria-valuetext', paso);
   sinErrores();
 });
+
+// --- Compartir: enlace con ajustes, imagen PNG, arrastrar y pegar ----------------------------------
+
+test('un enlace con ajustes abre la flor con esos parámetros', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page, { ruta: './?width=96&threshold=40&ksize=5&mode=edges' });
+  await expect(page.locator('#slider-cols')).toHaveValue('96');
+  await expect(page.locator('#val-cols')).toHaveText('96 cols');
+  await expect(page.locator('#slider-threshold')).toHaveValue('40');
+  await expect(page.locator('#select-kernel')).toHaveValue('5');
+  await expect(page.locator('#tab-mode-edges')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#tab-mode-combined')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#terminal-dim-label')).toHaveText(/^96×\d+$/);
+  await expect(comandoCli(page)).toHaveText(
+    '$ python3 ave_del_paraiso_sobel.py --width 96 --threshold 40 --ksize 5 --mode edges'
+  );
+  sinErrores();
+});
+
+test('un enlace con valores raros no rompe nada: se ajustan o se ignoran', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page, { ruta: './?width=9999&threshold=abc&mode=selfie' });
+  await expect(page.locator('#slider-cols')).toHaveValue('140');
+  await expect(page.locator('#slider-threshold')).toHaveValue('52');
+  await expect(page.locator('#tab-mode-combined')).toHaveAttribute('aria-pressed', 'true');
+  sinErrores();
+});
+
+test('la dirección sigue a los controles y «Copiar enlace» la copia', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  await moverDeslizador(page, '#slider-cols', 120);
+  await page.locator('#tab-mode-vectors').click();
+  await expect.poll(() => new URL(page.url()).search).toBe('?width=120&mode=vectors');
+
+  await page.locator('#btn-export-menu').click();
+  await page.getByRole('menuitem', { name: /Enlace con tus ajustes/ }).click();
+  await expect(page.locator('#toast-msg')).toContainText('Enlace copiado');
+  expect(await leerPortapapeles(page)).toBe(page.url());
+
+  // De vuelta a los valores por defecto, la dirección queda limpia
+  await moverDeslizador(page, '#slider-cols', 88);
+  await page.locator('#tab-mode-combined').click();
+  await expect.poll(() => new URL(page.url()).search).toBe('');
+  sinErrores();
+});
+
+test('exporta una imagen PNG en alta resolución', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  await page.locator('#btn-export-menu').click();
+  const descarga = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: /Imagen PNG/ }).click();
+  const archivo = await descarga;
+  expect(archivo.suggestedFilename()).toBe('ave-del-paraiso-sobel-combined-88.png');
+
+  const ruta = await archivo.path();
+  const { readFileSync } = await import('node:fs');
+  const png = readFileSync(ruta);
+  expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+  const ancho = png.readUInt32BE(16);
+  const alto = png.readUInt32BE(20);
+  expect(ancho).toBeGreaterThanOrEqual(1900);
+  expect(alto).toBeGreaterThan(ancho);
+  await expect(page.locator('#toast-msg')).toContainText(`Imagen PNG descargada (${ancho}×${alto})`);
+  sinErrores();
+});
+
+// Un archivo como el que llega al arrastrar o pegar: un PNG de 96×64 o un texto
+async function crearTransferencia(page, tipo) {
+  return page.evaluateHandle(async tipoArchivo => {
+    const dt = new DataTransfer();
+    if (tipoArchivo === 'imagen') {
+      const c = document.createElement('canvas');
+      c.width = 96;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ff8a1f';
+      ctx.beginPath();
+      ctx.arc(48, 32, 24, 0, Math.PI * 2);
+      ctx.fill();
+      const blob = await new Promise(resolve => c.toBlob(resolve, 'image/png'));
+      dt.items.add(new File([blob], 'circulo.png', { type: 'image/png' }));
+    } else {
+      dt.items.add(new File(['hola'], 'notas.txt', { type: 'text/plain' }));
+    }
+    return dt;
+  }, tipo);
+}
+
+test('arrastrar una imagen sobre la página la convierte en arte ASCII', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const aviso = page.locator('#drop-overlay');
+  await expect(aviso).toBeHidden();
+
+  const imagen = await crearTransferencia(page, 'imagen');
+  await page.dispatchEvent('#ascii-canvas', 'dragenter', { dataTransfer: imagen });
+  await expect(aviso).toBeVisible();
+  await page.dispatchEvent('#ascii-canvas', 'drop', { dataTransfer: imagen });
+  await expect(aviso).toBeHidden();
+  await expect(page.locator('#toast-msg')).toContainText('Imagen cargada');
+  await expect(page.locator('#btn-src-photo')).not.toHaveClass(/active/);
+  await expect(page.locator('#terminal-dim-label')).not.toHaveText('88×53');
+
+  const texto = await crearTransferencia(page, 'texto');
+  await page.dispatchEvent('#ascii-canvas', 'dragenter', { dataTransfer: texto });
+  await page.dispatchEvent('#ascii-canvas', 'drop', { dataTransfer: texto });
+  await expect(page.locator('#toast-msg')).toContainText('Eso no es una imagen');
+  sinErrores();
+});
+
+test('pegar una imagen con Ctrl+V la convierte en arte ASCII', async ({ page }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const imagen = await crearTransferencia(page, 'imagen');
+  await page.evaluate(dt => {
+    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, imagen);
+  await expect(page.locator('#toast-msg')).toContainText('Imagen cargada');
+  await expect(page.locator('#terminal-dim-label')).not.toHaveText('88×53');
+  sinErrores();
+});
+
+test('el favicon y la vista previa al compartir están publicados', async ({ page, request }) => {
+  const { sinErrores } = await abrirEstudio(page);
+  const icono = await page.locator('link[rel="icon"]').getAttribute('href');
+  const iconoIos = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
+  for (const [ruta, tipo] of [
+    [icono, 'image/svg+xml'],
+    [iconoIos, 'image/png'],
+    ['./og-image.png', 'image/png']
+  ]) {
+    const respuesta = await request.get(ruta);
+    expect(respuesta.status(), ruta).toBe(200);
+    expect(respuesta.headers()['content-type'], ruta).toContain(tipo);
+  }
+
+  const meta = sel => page.locator(sel).getAttribute('content');
+  const imagen = 'https://andres-dlt.github.io/ave-del-paraiso-sobel/og-image.png';
+  expect(await meta('meta[property="og:image"]')).toBe(imagen);
+  expect(await meta('meta[name="twitter:image"]')).toBe(imagen);
+  expect(await meta('meta[name="twitter:card"]')).toBe('summary_large_image');
+  expect(await meta('meta[property="og:title"]')).toContain('cv2.Sobel');
+  sinErrores();
+});

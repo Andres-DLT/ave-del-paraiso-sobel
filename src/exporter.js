@@ -296,6 +296,62 @@ function triggerDownloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+// Imagen fija: la flor completa en arte ASCII (sin los filtros de cada paso), en alta resolución y
+// con un pie que dice cómo reproducirla en la terminal.
+const PNG_TARGET_WIDTH = 2000;
+const PNG_BACKGROUND = '#06080d';
+
+export function renderAsciiPoster(gridData, { caption = '', credit = '' } = {}) {
+  const { grid, cols, rows } = gridData;
+  const charW = Math.max(10, Math.round(PNG_TARGET_WIDTH / cols));
+  const charH = Math.round(charW * 1.92);
+  const pad = Math.round(charW * 2.4);
+  const footerH = caption || credit ? Math.round(charH * 2.2) : 0;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = cols * charW + pad * 2;
+  canvas.height = rows * charH + pad * 2 + footerH;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = PNG_BACKGROUND;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.font = `600 ${Math.round(charH * 0.82)}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.textBaseline = 'top';
+  for (let y = 0; y < rows; y++) {
+    const row = grid[y];
+    for (let x = 0; x < cols; x++) {
+      const cell = row[x];
+      if (cell.char === ' ') continue;
+      ctx.fillStyle = `rgb(${cell.r}, ${cell.g}, ${cell.b})`;
+      ctx.fillText(cell.char, pad + x * charW, pad + y * charH);
+    }
+  }
+
+  if (footerH) {
+    const baseY = canvas.height - pad - footerH * 0.45;
+    ctx.textBaseline = 'middle';
+    ctx.font = `500 ${Math.round(charH * 0.5)}px "JetBrains Mono", ui-monospace, monospace`;
+    ctx.fillStyle = '#8b93a7';
+    ctx.textAlign = 'left';
+    ctx.fillText(caption, pad, baseY);
+    ctx.fillStyle = '#5b6274';
+    ctx.textAlign = 'right';
+    ctx.fillText(credit, canvas.width - pad, baseY);
+  }
+  return canvas;
+}
+
+export async function exportAsciiPng(gridData, options = {}) {
+  // La fuente de la página puede no estar lista si es lo primero que se dibuja con ella
+  await document.fonts?.load?.('600 24px "JetBrains Mono"').catch(() => {});
+  const canvas = renderAsciiPoster(gridData, options);
+  const blob = await new Promise((resolve, reject) =>
+    canvas.toBlob(b => (b ? resolve(b) : reject(new Error('el navegador no pudo crear el PNG'))), 'image/png')
+  );
+  triggerDownloadBlob(blob, options.filename || 'ave-del-paraiso-sobel.png');
+  return { width: canvas.width, height: canvas.height };
+}
+
 function computeStoryFrameState(normT, computeFrameAtPhase) {
   // Recorre los 5 actos explicativos + floración + cortina Foto<->ASCII
   const phase = normT * Math.PI * 4.5;

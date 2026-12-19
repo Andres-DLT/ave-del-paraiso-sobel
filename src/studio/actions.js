@@ -1,10 +1,11 @@
 // Acciones del menú y del panel de código: copiar, exportar video/GIF y ejecutar Python real.
-import { exportVerticalGif, exportVerticalWebm } from '../exporter.js';
+import { exportAsciiPng, exportVerticalGif, exportVerticalWebm } from '../exporter.js';
 import { computeSobelGridWithPyodide, isPyodideReady } from '../pyodideRunner.js';
 import { getSampledReferenceCanvas } from '../sobelEngine.js';
 import { flashCodeStages } from './codeDock.js';
 import { computeFrameForPhase, updateStatsAndHud } from './frame.js';
 import { drawAsciiGridToCanvas, drawReferencePhotoHD, renderSelectablePre } from './renderer.js';
+import { buildCliArgs } from './pythonExport.js';
 import { pullCameraFrame } from './sources.js';
 import { state } from './state.js';
 import { showToast } from './toast.js';
@@ -99,6 +100,24 @@ export async function handleExportMedia(kind) {
       btn.disabled = false;
       btn.innerHTML = origLabel;
     }
+  }
+}
+
+// Imagen PNG de la flor tal como está ahora (parámetros, vista y brisa del cuadro actual)
+export async function handleExportPng() {
+  if (state.exportBusy || !state.gridData) return;
+  state.exportBusy = true;
+  try {
+    const { width, height } = await exportAsciiPng(state.gridData, {
+      caption: `$ python3 ave_del_paraiso_sobel.py ${buildCliArgs(state)}`,
+      credit: 'andres-dlt.github.io/ave-del-paraiso-sobel',
+      filename: `ave-del-paraiso-sobel-${state.viewMode}-${state.cols}.png`
+    });
+    showToast(`Imagen PNG descargada (${width}×${height})`, 3200);
+  } catch (err) {
+    showToast(`Error al exportar: ${err.message || err}`, 4000);
+  } finally {
+    state.exportBusy = false;
   }
 }
 

@@ -1,8 +1,9 @@
 // Conecta los botones, menús, atajos de teclado y controles deslizantes con sus acciones.
 import { gridToAnsiText, gridToPlainText } from '../sobelEngine.js';
-import { copyText, handleExportMedia, handleRunPyodide } from './actions.js';
+import { copyText, handleExportMedia, handleExportPng, handleRunPyodide } from './actions.js';
 import { flashCodeStages, renderKernelMatrices, renderLiveCodeDock, setCodeFocus } from './codeDock.js';
 import { recomputeAndRender } from './frame.js';
+import { bindImageDropAndPaste } from './imageDrop.js';
 import { invalidateCanvasLayout, isCompactLayout } from './layout.js';
 import { startAnimationLoop } from './loop.js';
 import { initPollenParticles, triggerRadialShockwave } from './particles.js';
@@ -10,6 +11,7 @@ import { bindCanvasPointer } from './pointer.js';
 import { watchReducedMotion } from './preferences.js';
 import { buildStandalonePythonScript } from './pythonExport.js';
 import { drawAsciiGridToCanvas } from './renderer.js';
+import { buildShareUrl, scheduleAddressBarSync } from './shareLink.js';
 import {
   bindCameraControls,
   loadPhotoPreset,
@@ -170,6 +172,7 @@ export function bindEvents() {
 
   document.getElementById('btn-export-webm')?.addEventListener('click', () => handleExportMedia('webm'));
   document.getElementById('btn-export-gif')?.addEventListener('click', () => handleExportMedia('gif'));
+  document.getElementById('btn-export-png')?.addEventListener('click', handleExportPng);
   document.getElementById('btn-run-pyodide')?.addEventListener('click', () => handleRunPyodide());
 
   document.querySelectorAll('[data-view-mode]').forEach(btn => {
@@ -227,6 +230,7 @@ export function bindEvents() {
   });
 
   bindCameraControls();
+  bindImageDropAndPaste();
 
   document.getElementById('input-upload-image')?.addEventListener('change', e => {
     const file = e.target.files?.[0];
@@ -240,6 +244,7 @@ export function bindEvents() {
     state.activeCodeLine = 2;
     recomputeAndRender(state.motionPlaying ? state.phase : null, state.bloomFactor);
     flashCodeStages(['resize']);
+    scheduleAddressBarSync(state);
   });
 
   document.getElementById('slider-threshold')?.addEventListener('input', e => {
@@ -248,6 +253,7 @@ export function bindEvents() {
     state.activeCodeLine = 10;
     recomputeAndRender(state.motionPlaying ? state.phase : null, state.bloomFactor);
     flashCodeStages(['compose']);
+    scheduleAddressBarSync(state);
   });
 
   document.getElementById('select-kernel')?.addEventListener('change', e => {
@@ -256,6 +262,7 @@ export function bindEvents() {
     renderKernelMatrices();
     recomputeAndRender(state.motionPlaying ? state.phase : null, state.bloomFactor);
     flashCodeStages(['sobel_x', 'sobel_y']);
+    scheduleAddressBarSync(state);
   });
 
   document.getElementById('slider-saturation')?.addEventListener('input', e => {
@@ -264,6 +271,7 @@ export function bindEvents() {
     state.activeCodeLine = 3;
     recomputeAndRender(state.motionPlaying ? state.phase : null, state.bloomFactor);
     flashCodeStages(['hsv']);
+    scheduleAddressBarSync(state);
   });
 
   document.getElementById('slider-contrast')?.addEventListener('input', e => {
@@ -272,6 +280,7 @@ export function bindEvents() {
     state.activeCodeLine = 3;
     recomputeAndRender(state.motionPlaying ? state.phase : null, state.bloomFactor);
     flashCodeStages(['hsv']);
+    scheduleAddressBarSync(state);
   });
 
   document.getElementById('select-ramp')?.addEventListener('change', e => {
@@ -279,6 +288,7 @@ export function bindEvents() {
     state.activeCodeLine = 10;
     recomputeAndRender(state.motionPlaying ? state.phase : null, state.bloomFactor);
     flashCodeStages(['compose']);
+    scheduleAddressBarSync(state);
   });
 
   // En móvil, tocar la barra de explicación de código abre el cajón de código completo
@@ -303,6 +313,10 @@ export function bindEvents() {
 
   document.getElementById('btn-copy-python')?.addEventListener('click', () => {
     copyText(buildStandalonePythonScript(state), 'Script Python cv2.Sobel copiado con tus parámetros actuales');
+  });
+
+  document.getElementById('btn-copy-link')?.addEventListener('click', () => {
+    copyText(buildShareUrl(window.location.href, state), 'Enlace copiado: abre la flor con tus mismos ajustes');
   });
 
   document.getElementById('btn-copy-cli')?.addEventListener('click', () => {

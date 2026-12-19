@@ -16,10 +16,13 @@ import { CURTAIN_HINT_STORAGE_KEY, NEON_STORAGE_KEY, reducedMotion, safeStorageG
 import { buildShellHTML } from './studio/shell.js';
 import { loadPhotoPreset } from './studio/sources.js';
 import { maybeShowCoachMark, setNeonGlow } from './studio/stage.js';
+import { paramsFromQuery } from './studio/shareLink.js';
 import { state } from './studio/state.js';
 import { syncChoreoButtons } from './studio/story.js';
 
 function init() {
+  // Un enlace compartido trae sus parámetros de cv2.Sobel en la URL (?width=96&threshold=40…)
+  Object.assign(state, paramsFromQuery(window.location.search));
   initPollenParticles(reducedMotion ? 8 : 28);
   // Con movimiento reducido nada arranca solo: la flor y la historia empiezan en pausa
   if (reducedMotion) {
