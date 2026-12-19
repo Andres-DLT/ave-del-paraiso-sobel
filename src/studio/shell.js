@@ -415,6 +415,39 @@ export function buildShellHTML() {
                     .join('')}
                 </select>
               </div>
+
+              <div class="control-item">
+                <div class="control-label">
+                  <label for="slider-bg-cutoff">Recorte de fondo (<code>BG_CUTOFF</code>)</label>
+                  <code id="val-bg-cutoff">${state.bgCutoff}</code>
+                </div>
+                <input
+                  type="range"
+                  id="slider-bg-cutoff"
+                  min="0"
+                  max="160"
+                  step="1"
+                  value="${state.bgCutoff}"
+                  title="Súbelo para borrar el fondo de la cámara o de tus fotos"
+                />
+              </div>
+
+              <div class="control-item">
+                <div class="control-label">
+                  <label for="select-background">Tipo de fondo</label>
+                </div>
+                <select class="select-input" id="select-background">
+                  ${[
+                    ['dark', 'Oscuro — se borra lo más oscuro'],
+                    ['light', 'Claro (papel, pared blanca) — se borra lo más claro']
+                  ]
+                    .map(
+                      ([k, label]) =>
+                        `<option value="${k}"${k === state.background ? ' selected' : ''}>${label}</option>`
+                    )
+                    .join('')}
+                </select>
+              </div>
             </div>
           </div>
 

@@ -40,7 +40,7 @@ if '/home/pyodide' not in sys.path:
     sys.path.insert(0, '/home/pyodide')
 import ave_del_paraiso_sobel as sobel_mod
 
-def run_browser_sobel(rgba_bytes, cols, rows, edge_threshold, ksize, sat_boost, contrast_boost, mode, ramp_key):
+def run_browser_sobel(rgba_bytes, cols, rows, edge_threshold, ksize, sat_boost, contrast_boost, mode, ramp_key, bg_cutoff, background):
     arr = np.frombuffer(bytes(rgba_bytes), dtype=np.uint8).reshape((rows, cols, 4))
     bgr = cv2.cvtColor(arr, cv2.COLOR_RGBA2BGR)
     out = sobel_mod.sobel_ascii_arrays_from_resized(
@@ -51,6 +51,8 @@ def run_browser_sobel(rgba_bytes, cols, rows, edge_threshold, ksize, sat_boost, 
         contrast_boost=float(contrast_boost),
         mode=str(mode),
         ramp=str(ramp_key),
+        bg_cutoff=int(bg_cutoff),
+        background=str(background),
     )
     return json.dumps({
         "chars": out["chars"].tolist(),
@@ -90,6 +92,8 @@ export async function computeSobelGridWithPyodide(sourceCanvas, options, onStatu
     contrastBoost = DEFAULT_PARAMS.contrastBoost,
     rampKey = DEFAULT_PARAMS.rampKey,
     viewMode = DEFAULT_PARAMS.viewMode,
+    bgCutoff = DEFAULT_PARAMS.bgCutoff,
+    background = DEFAULT_PARAMS.background,
     charAspect = 0.5
   } = options;
 
@@ -101,7 +105,7 @@ export async function computeSobelGridWithPyodide(sourceCanvas, options, onStatu
   tempCanvas.width = cols;
   tempCanvas.height = rows;
   const ctx = tempCanvas.getContext('2d', { willReadFrequently: true });
-  ctx.fillStyle = '#000000';
+  ctx.fillStyle = background === 'light' ? '#ffffff' : '#000000';
   ctx.fillRect(0, 0, cols, rows);
   ctx.drawImage(sourceCanvas, 0, 0, cols, rows);
 
@@ -119,7 +123,9 @@ export async function computeSobelGridWithPyodide(sourceCanvas, options, onStatu
     saturationBoost,
     contrastBoost,
     viewMode,
-    rampKey
+    rampKey,
+    bgCutoff,
+    background
   );
   runFn.destroy?.();
   const elapsedMs = Math.round((performance.now() - t0) * 10) / 10;

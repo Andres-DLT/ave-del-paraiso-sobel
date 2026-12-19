@@ -8,10 +8,12 @@ export const PARAM_LIMITS = Object.freeze({
   cols: { min: 48, max: 140, step: 2 },
   edgeThreshold: { min: 14, max: 150, step: 1 },
   saturationBoost: { min: 0.5, max: 2.2, step: 0.02 },
-  contrastBoost: { min: 0.7, max: 1.8, step: 0.02 }
+  contrastBoost: { min: 0.7, max: 1.8, step: 0.02 },
+  bgCutoff: { min: 0, max: 160, step: 1 }
 });
 
 export const VIEW_MODES = Object.freeze(['combined', 'edges', 'vectors', 'magnitude']);
+export const BACKGROUNDS = Object.freeze(['dark', 'light']);
 
 // kernelKey del estudio <-> valor de --ksize del script
 const KSIZE_BY_KERNEL = { 3: '3', 5: '5', scharr: '-1' };
@@ -21,7 +23,8 @@ const NUMERIC_PARAMS = [
   ['width', 'cols'],
   ['threshold', 'edgeThreshold'],
   ['saturation', 'saturationBoost'],
-  ['contrast', 'contrastBoost']
+  ['contrast', 'contrastBoost'],
+  ['bg-cutoff', 'bgCutoff']
 ];
 
 const sameValue = (a, b) => Math.abs(a - b) < 0.005;
@@ -54,11 +57,15 @@ export function paramsFromQuery(search) {
   const mode = query.get('mode');
   if (mode && VIEW_MODES.includes(mode)) params.viewMode = mode;
 
+  const background = query.get('background');
+  if (background && BACKGROUNDS.includes(background)) params.background = background;
+
   return params;
 }
 
 /** Texto de la consulta (sin «?») con los parámetros que no son los de por defecto. */
-export function paramsToQuery(params) {
+export function paramsToQuery(given) {
+  const params = { ...DEFAULT_PARAMS, ...given }; // lo que falte cuenta como valor por defecto
   const query = new URLSearchParams();
   for (const [name, key] of NUMERIC_PARAMS) {
     if (!sameValue(params[key], DEFAULT_PARAMS[key])) query.set(name, String(params[key]));
@@ -68,10 +75,11 @@ export function paramsToQuery(params) {
   }
   if (params.rampKey !== DEFAULT_PARAMS.rampKey) query.set('ramp', params.rampKey);
   if (params.viewMode !== DEFAULT_PARAMS.viewMode) query.set('mode', params.viewMode);
+  if (params.background !== DEFAULT_PARAMS.background) query.set('background', params.background);
   return query.toString();
 }
 
-const SHARE_PARAM_NAMES = [...NUMERIC_PARAMS.map(([name]) => name), 'ksize', 'ramp', 'mode'];
+const SHARE_PARAM_NAMES = [...NUMERIC_PARAMS.map(([name]) => name), 'ksize', 'ramp', 'mode', 'background'];
 
 /** El enlace completo: la dirección dada con estos parámetros (conserva el #ancla y otros datos). */
 export function buildShareUrl(href, params) {

@@ -37,6 +37,8 @@ function assertCliMatches(params) {
   assert.ok(Math.abs(parsed.contrast - params.contrastBoost) < 1e-9, `contraste ${parsed.contrast}`);
   assert.equal(parsed.ramp, params.rampKey);
   assert.equal(parsed.mode, params.viewMode);
+  assert.equal(parsed.bg_cutoff, params.bgCutoff ?? DEFAULT_PARAMS.bgCutoff);
+  assert.equal(parsed.background, params.background ?? DEFAULT_PARAMS.background);
 }
 
 test('el script de Python y la web usan los mismos valores por defecto', () => {
@@ -48,7 +50,7 @@ args = vars(m.build_arg_parser().parse_args([]))
 funcs = {}
 for name in ("sobel_ascii_arrays_from_resized", "compute_sobel_ascii_arrays", "compute_sobel_ascii_frame"):
     p = inspect.signature(getattr(m, name)).parameters
-    funcs[name] = {k: p[k].default for k in ("edge_threshold", "ksize", "saturation_boost", "contrast_boost", "mode")}
+    funcs[name] = {k: p[k].default for k in ("edge_threshold", "ksize", "saturation_boost", "contrast_boost", "mode", "bg_cutoff", "background")}
 print(json.dumps({"args": args, "funcs": funcs}))
 `)
   );
@@ -58,7 +60,9 @@ print(json.dumps({"args": args, "funcs": funcs}))
     ksize: KERNEL_PRESETS[DEFAULT_PARAMS.kernelKey].ksize,
     saturation_boost: DEFAULT_PARAMS.saturationBoost,
     contrast_boost: DEFAULT_PARAMS.contrastBoost,
-    mode: DEFAULT_PARAMS.viewMode
+    mode: DEFAULT_PARAMS.viewMode,
+    bg_cutoff: DEFAULT_PARAMS.bgCutoff,
+    background: DEFAULT_PARAMS.background
   };
   assert.deepEqual(
     {
@@ -66,7 +70,9 @@ print(json.dumps({"args": args, "funcs": funcs}))
       ksize: py.args.ksize,
       saturation_boost: py.args.saturation,
       contrast_boost: py.args.contrast,
-      mode: py.args.mode
+      mode: py.args.mode,
+      bg_cutoff: py.args.bg_cutoff,
+      background: py.args.background
     },
     expected
   );
@@ -100,6 +106,8 @@ test('el comando "Copiar CLI" reproduce en Python los parámetros del estudio', 
     rampKey: 'botanical',
     viewMode: 'vectors'
   });
+  assertCliMatches({ ...DEFAULT_PARAMS, bgCutoff: 72, background: 'light' });
+  assertCliMatches({ ...DEFAULT_PARAMS, bgCutoff: 0 });
   for (const rampKey of Object.keys(CHAR_RAMPS)) {
     assertCliMatches({ ...DEFAULT_PARAMS, rampKey, viewMode: 'magnitude' });
   }
@@ -109,7 +117,10 @@ test('el script de Python exportado se ejecuta y dibuja la flor en color ANSI', 
   const dir = mkdtempSync(join(tmpdir(), 'ave-sobel-'));
   try {
     const scriptPath = join(dir, 'exportado.py');
-    writeFileSync(scriptPath, buildStandalonePythonScript({ ...DEFAULT_PARAMS, cols: 60, kernelKey: 'scharr' }));
+    writeFileSync(
+      scriptPath,
+      buildStandalonePythonScript({ ...DEFAULT_PARAMS, cols: 60, kernelKey: 'scharr', bgCutoff: 40 })
+    );
     const out = execFileSync('python3', [scriptPath, 'public/ave-del-paraiso.jpg'], {
       cwd: repoRoot,
       encoding: 'utf-8'

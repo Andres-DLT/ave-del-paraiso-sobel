@@ -35,7 +35,11 @@ export const DEFAULT_PARAMS = Object.freeze({
   saturationBoost: 1.38,
   contrastBoost: 1.16,
   rampKey: 'classic',
-  viewMode: 'combined'
+  viewMode: 'combined',
+  // Recorte de fondo: con fondo oscuro se borra lo más oscuro que bgCutoff (y sin borde); con fondo
+  // claro, lo más claro que 255 - bgCutoff. Subirlo limpia el fondo de la cámara o de tus fotos.
+  bgCutoff: 14,
+  background: 'dark'
 });
 
 export const KERNEL_PRESETS = {
@@ -473,8 +477,10 @@ export function computeSobelAsciiGridFromRgba(rgba, cols, rows, options = {}, re
     contrastBoost = DEFAULT_PARAMS.contrastBoost,
     rampKey = DEFAULT_PARAMS.rampKey,
     viewMode = DEFAULT_PARAMS.viewMode,
-    bgCutoff = 14
+    bgCutoff = DEFAULT_PARAMS.bgCutoff,
+    background = DEFAULT_PARAMS.background
   } = options;
+  const lightBackground = background === 'light';
 
   const total = cols * rows;
   const { gray, blurred, rgbBoosted, edgeRgb, gxArr, gyArr, magRaw, angleArr } = ensureScratchBuffers(total);
@@ -585,7 +591,8 @@ export function computeSobelAsciiGridFromRgba(rgba, cols, rows, options = {}, re
       const gy = gyArr[idx];
       const edgeChar = mapAngleToEdgeGlyph(angle);
 
-      if (lum < bgCutoff && mag < edgeThreshold) {
+      const isBackground = lightBackground ? lum > 255 - bgCutoff : lum < bgCutoff;
+      if (isBackground && mag < edgeThreshold) {
         rowCells[x] = {
           char: ' ',
           edgeChar: ' ',
@@ -844,8 +851,11 @@ export function computeSobelAsciiGrid(sourceCanvas, options = {}) {
     bloomFactor = 1.0,
     pointerWind = null,
     charAspect = 0.5,
-    sourceVersion = 0
+    sourceVersion = 0,
+    background = DEFAULT_PARAMS.background
   } = options;
+  // Lo que queda fuera de la imagen (bordes de la brisa, transparencias) toma el color del fondo
+  const fillColor = background === 'light' ? '#ffffff' : '#000000';
 
   const srcW = sourceCanvas.width;
   const srcH = sourceCanvas.height;
@@ -860,13 +870,13 @@ export function computeSobelAsciiGrid(sourceCanvas, options = {}) {
 
   const isStatic = isStaticWarp(breezePhase, bloomFactor, pointerWind);
   const preprocKey = isStatic
-    ? `${sourceVersion}:${srcW}x${srcH}:${cols}x${rows}:${saturationBoost}:${contrastBoost}`
+    ? `${sourceVersion}:${srcW}x${srcH}:${cols}x${rows}:${saturationBoost}:${contrastBoost}:${fillColor}`
     : '';
   const reusePreproc = preprocKey !== '' && preprocKey === cachedPreprocKey;
 
   let rgba = null;
   if (!reusePreproc) {
-    sharedSampleCtx.fillStyle = '#000000';
+    sharedSampleCtx.fillStyle = fillColor;
     sharedSampleCtx.fillRect(0, 0, cols, rows);
 
     if (!isStatic) {
