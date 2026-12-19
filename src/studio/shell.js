@@ -26,12 +26,12 @@ export function buildShellHTML() {
         <div class="header-actions">
           <button
             type="button"
-            class="btn btn-breeze active"
+            class="btn btn-breeze${state.motionPlaying ? ' active' : ''}"
             id="btn-toggle-motion"
-            aria-pressed="true"
+            aria-pressed="${state.motionPlaying}"
             title="Activar/Pausar todo el movimiento de la flor"
           >
-            Flor Viva
+            ${state.motionPlaying ? 'Flor Viva' : 'Flor en pausa'}
           </button>
           <button type="button" class="btn btn-vertical" id="btn-toggle-framing" aria-pressed="false" title="Encuadre vertical 9:16 para móvil y redes">
             9:16
