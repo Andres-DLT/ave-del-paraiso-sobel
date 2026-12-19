@@ -1,12 +1,13 @@
-// Gestos sobre el lienzo: lupa y viento al pasar o deslizar, arrastrar la cortina ↔ y tocar
-// un pétalo para lanzar una onda vectorial.
+// Gestos sobre el lienzo: lupa y viento al pasar o deslizar, arrastrar la cortina ↔, tocar
+// un pétalo para lanzar una onda vectorial y, con zoom, recorrer la flor siguiendo al cursor.
 import { isMobileViewport } from './layout.js';
 import { triggerRadialShockwave } from './particles.js';
 import { CURTAIN_HINT_STORAGE_KEY, reducedMotion, safeStorageSet } from './preferences.js';
 import { drawAsciiGridToCanvas } from './renderer.js';
-import { dismissCoachMark } from './stage.js';
+import { dismissCoachMark, setZoom } from './stage.js';
 import { state } from './state.js';
 import { resolveInspectedCell, updateHoverHud } from './xray.js';
+import { focusFromPointer, stepZoom, zoomGeometry } from './zoom.js';
 
 const CURTAIN_GRAB_TOLERANCE_PX = 22; // zona de agarre alrededor de la línea de la cortina
 
@@ -39,17 +40,35 @@ export function bindCanvasPointer() {
       const padX = Number(canvas.dataset.padX || 10);
       const padY = Number(canvas.dataset.padY || 10);
 
-      const { lx, ly } = toLogical(pt);
-      const relX = lx - padX;
-      const relY = ly - padY;
-      const innerW = state.gridData.cols * charW;
-      const innerH = state.gridData.rows * charH;
+      const { cols, rows } = state.gridData;
 
-      const normX = Math.max(0, Math.min(1, relX / Math.max(1, innerW)));
-      const normY = Math.max(0, Math.min(1, relY / Math.max(1, innerH)));
+      // Posición en el rectángulo visible de la flor (0..1): la cortina se mide aquí
+      const { lx, ly } = toLogical(pt);
+      const viewNormX = Math.max(0, Math.min(1, (lx - padX) / Math.max(1, cols * charW)));
+      const viewNormY = Math.max(0, Math.min(1, (ly - padY) / Math.max(1, rows * charH)));
+      // Con zoom, el foco sigue al puntero: mover el cursor recorre la flor de cerca
+      const panning = state.zoom > 1 && !state.isDraggingCurtain;
+      if (panning) state.zoomFocus = { x: focusFromPointer(viewNormX), y: focusFromPointer(viewNormY) };
+
+      // Celda de la rejilla bajo el puntero, con el zoom y el foco de este momento
+      const geo = zoomGeometry({
+        padX,
+        padY,
+        cols,
+        rows,
+        charW,
+        charH,
+        zoom: state.zoom,
+        focusX: state.zoomFocus.x,
+        focusY: state.zoomFocus.y
+      });
+      const relX = lx - geo.x;
+      const relY = ly - geo.y;
+      const normX = Math.max(0, Math.min(1, relX / Math.max(1, geo.w)));
+      const normY = Math.max(0, Math.min(1, relY / Math.max(1, geo.h)));
 
       if (state.isDraggingCurtain) {
-        state.curtainPos = Math.max(0.05, Math.min(0.95, normX));
+        state.curtainPos = Math.max(0.05, Math.min(0.95, viewNormX));
       } else if (!reducedMotion && lastNormX !== null) {
         const deltaX = normX - lastNormX;
         if (Math.abs(deltaX) > 0.002) {
@@ -61,20 +80,22 @@ export function bindCanvasPointer() {
       }
       lastNormX = normX;
 
-      const rawCol = Math.floor(relX / charW);
-      const rawRow = Math.floor(relY / charH);
-      const inBounds = rawCol >= 0 && rawCol < state.gridData.cols && rawRow >= 0 && rawRow < state.gridData.rows;
+      const rawCol = Math.floor(relX / geo.charW);
+      const rawRow = Math.floor(relY / geo.charH);
+      const inBounds = rawCol >= 0 && rawCol < cols && rawRow >= 0 && rawRow < rows;
 
+      let redraw = panning;
       if (inBounds || isTouch || downInfo) {
-        const clampedCol = Math.max(0, Math.min(state.gridData.cols - 1, rawCol));
-        const clampedRow = Math.max(0, Math.min(state.gridData.rows - 1, rawRow));
+        const clampedCol = Math.max(0, Math.min(cols - 1, rawCol));
+        const clampedRow = Math.max(0, Math.min(rows - 1, rawRow));
         const resolved = resolveInspectedCell(clampedCol, clampedRow, isTouch);
         if (resolved) {
           state.hoveredCell = { col: resolved.col, row: resolved.row };
           updateHoverHud(resolved);
-          if (!state.motionPlaying) drawAsciiGridToCanvas();
+          redraw = true;
         }
       }
+      if (redraw && !state.motionPlaying) drawAsciiGridToCanvas();
     };
 
     let touchLensTimer = null;
@@ -186,6 +207,39 @@ export function bindCanvasPointer() {
     });
     canvas.addEventListener('pointerup', e => handleGestureEnd(e.pointerType !== 'mouse', false));
     canvas.addEventListener('pointercancel', e => handleGestureEnd(e.pointerType !== 'mouse', true));
+
+    // Ctrl + rueda (o pellizcar en el trackpad) acerca y aleja la flor alrededor del cursor
+    let wheelDelta = 0;
+    let wheelTimer = null;
+    canvas.addEventListener(
+      'wheel',
+      e => {
+        if (!e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        wheelDelta += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+        clearTimeout(wheelTimer);
+        wheelTimer = setTimeout(() => {
+          wheelDelta = 0;
+        }, 220);
+        if (Math.abs(wheelDelta) < 40) return;
+        const direction = wheelDelta < 0 ? 1 : -1;
+        wheelDelta = 0;
+        const next = stepZoom(state.zoom, direction);
+        if (next === state.zoom) return;
+        const { lx, ly } = toLogical({ x: e.clientX, y: e.clientY });
+        const charW = Number(canvas.dataset.charW || 8.6);
+        const charH = Number(canvas.dataset.charH || 16.5);
+        const padX = Number(canvas.dataset.padX || 10);
+        const padY = Number(canvas.dataset.padY || 10);
+        const cols = state.gridData?.cols || 1;
+        const rows = state.gridData?.rows || 1;
+        setZoom(next, {
+          x: focusFromPointer((lx - padX) / (cols * charW)),
+          y: focusFromPointer((ly - padY) / (rows * charH))
+        });
+      },
+      { passive: false }
+    );
 
     canvas.addEventListener('pointerleave', e => {
       if (state.isDraggingCurtain) return;

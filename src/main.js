@@ -9,6 +9,7 @@
 //   stage.js        controles del escenario y de la página    pointer.js   gestos sobre el lienzo
 //   events.js       conecta botones, atajos y deslizadores    actions.js   exportar y Python real
 //   i18n.js         idioma (español / inglés) y textos con L('es', 'en')
+//   zoom.js         zoom del escenario (1×, 2×, 3×) que sigue al cursor
 import { renderKernelMatrices, setCodeFocus } from './studio/codeDock.js';
 import { bindEvents } from './studio/events.js';
 import { LANG } from './studio/i18n.js';
