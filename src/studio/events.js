@@ -1,6 +1,6 @@
 // Conecta los botones, menús, atajos de teclado y controles deslizantes con sus acciones.
 import { gridToAnsiText, gridToPlainText } from '../sobelEngine.js';
-import { handleExportMedia, handleRunPyodide } from './actions.js';
+import { copyText, handleExportMedia, handleRunPyodide } from './actions.js';
 import { flashCodeStages, renderKernelMatrices, renderLiveCodeDock, setCodeFocus } from './codeDock.js';
 import { recomputeAndRender } from './frame.js';
 import { invalidateCanvasLayout, isCompactLayout } from './layout.js';
@@ -36,7 +36,6 @@ import {
   stepStory,
   toggleStoryPlayback
 } from './story.js';
-import { showToast } from './toast.js';
 
 export function bindEvents() {
   const relayoutCanvas = () => {
@@ -292,26 +291,22 @@ export function bindEvents() {
   bindCanvasPointer();
 
   // Botones de copiar al portapapeles
-  document.getElementById('btn-copy-ascii')?.addEventListener('click', async () => {
+  document.getElementById('btn-copy-ascii')?.addEventListener('click', () => {
     if (!state.gridData) return;
-    await navigator.clipboard.writeText(gridToPlainText(state.gridData));
-    showToast('Arte ASCII copiado al portapapeles');
+    copyText(gridToPlainText(state.gridData), 'Arte ASCII copiado al portapapeles');
   });
 
-  document.getElementById('btn-copy-ansi')?.addEventListener('click', async () => {
+  document.getElementById('btn-copy-ansi')?.addEventListener('click', () => {
     if (!state.gridData) return;
-    await navigator.clipboard.writeText(gridToAnsiText(state.gridData));
-    showToast('Arte ASCII con color ANSI 24-bit copiado para terminal');
+    copyText(gridToAnsiText(state.gridData), 'Arte ASCII con color ANSI 24-bit copiado para terminal');
   });
 
-  document.getElementById('btn-copy-python')?.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(buildStandalonePythonScript(state));
-    showToast('Script Python cv2.Sobel copiado con tus parámetros actuales');
+  document.getElementById('btn-copy-python')?.addEventListener('click', () => {
+    copyText(buildStandalonePythonScript(state), 'Script Python cv2.Sobel copiado con tus parámetros actuales');
   });
 
-  document.getElementById('btn-copy-cli')?.addEventListener('click', async () => {
+  document.getElementById('btn-copy-cli')?.addEventListener('click', () => {
     const cliText = document.getElementById('live-cli-command')?.textContent?.replace(/^\$\s*/, '') || '';
-    await navigator.clipboard.writeText(cliText);
-    showToast('Comando de terminal copiado');
+    copyText(cliText, 'Comando de terminal copiado');
   });
 }

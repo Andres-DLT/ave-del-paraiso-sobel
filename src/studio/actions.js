@@ -1,4 +1,4 @@
-// Acciones largas del menú y del panel de código: exportar video/GIF y ejecutar Python real.
+// Acciones del menú y del panel de código: copiar, exportar video/GIF y ejecutar Python real.
 import { exportVerticalGif, exportVerticalWebm } from '../exporter.js';
 import { computeSobelGridWithPyodide, isPyodideReady } from '../pyodideRunner.js';
 import { getSampledReferenceCanvas } from '../sobelEngine.js';
@@ -99,5 +99,16 @@ export async function handleExportMedia(kind) {
       btn.disabled = false;
       btn.innerHTML = origLabel;
     }
+  }
+}
+
+// Copia texto al portapapeles. Si el navegador no lo permite (página sin https, permiso denegado),
+// lo dice en vez de fallar en silencio.
+export async function copyText(text, okMessage) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(okMessage);
+  } catch {
+    showToast('El navegador no dejó copiar al portapapeles: prueba de nuevo o revisa los permisos del sitio', 4200);
   }
 }

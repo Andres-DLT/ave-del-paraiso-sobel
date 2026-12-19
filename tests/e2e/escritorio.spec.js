@@ -221,6 +221,16 @@ test('copia al portapapeles el arte ASCII, el ANSI, el script Python y el comand
   sinErrores();
 });
 
+test('si el navegador bloquea el portapapeles, lo avisa en vez de fallar en silencio', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException('Bloqueado', 'NotAllowedError'));
+  });
+  const { sinErrores } = await abrirEstudio(page);
+  await page.getByRole('button', { name: 'Copiar CLI' }).click();
+  await expect(page.locator('#toast-msg')).toContainText('El navegador no dejó copiar');
+  sinErrores();
+});
+
 test('exporta un GIF animado vertical 9:16', async ({ page }) => {
   test.setTimeout(90_000);
   const { sinErrores } = await abrirEstudio(page);
