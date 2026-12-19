@@ -1,4 +1,4 @@
-import { KERNEL_PRESETS } from './sobelEngine.js';
+import { DEFAULT_PARAMS, KERNEL_PRESETS } from './sobelEngine.js';
 
 const PYODIDE_INDEX_URL = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 
@@ -83,13 +83,13 @@ def run_browser_sobel(rgba_bytes, cols, rows, edge_threshold, ksize, sat_boost, 
 export async function computeSobelGridWithPyodide(sourceCanvas, options, onStatus) {
   const pyodide = await ensurePyodideLoaded(onStatus);
   const {
-    cols = 88,
-    edgeThreshold = 52,
-    kernelKey = '3',
-    saturationBoost = 1.38,
-    contrastBoost = 1.16,
-    rampKey = 'classic',
-    viewMode = 'combined',
+    cols = DEFAULT_PARAMS.cols,
+    edgeThreshold = DEFAULT_PARAMS.edgeThreshold,
+    kernelKey = DEFAULT_PARAMS.kernelKey,
+    saturationBoost = DEFAULT_PARAMS.saturationBoost,
+    contrastBoost = DEFAULT_PARAMS.contrastBoost,
+    rampKey = DEFAULT_PARAMS.rampKey,
+    viewMode = DEFAULT_PARAMS.viewMode,
     charAspect = 0.5
   } = options;
 

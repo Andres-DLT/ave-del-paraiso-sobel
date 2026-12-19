@@ -26,8 +26,20 @@ export const CHAR_RAMPS = {
   }
 };
 
+// Valores por defecto del pipeline: los mismos que DEFAULT_* en ave_del_paraiso_sobel.py
+// (tests/defaults.test.mjs comprueba que coinciden).
+export const DEFAULT_PARAMS = Object.freeze({
+  cols: 88,
+  edgeThreshold: 52,
+  kernelKey: '3',
+  saturationBoost: 1.38,
+  contrastBoost: 1.16,
+  rampKey: 'classic',
+  viewMode: 'combined'
+});
+
 export const KERNEL_PRESETS = {
-  '3': {
+  3: {
     label: 'cv2.Sobel (ksize=3)',
     pyArg: 'ksize=3',
     cliArg: '--ksize 3',
@@ -44,7 +56,7 @@ export const KERNEL_PRESETS = {
       [1, 2, 1]
     ]
   },
-  '5': {
+  5: {
     label: 'cv2.Sobel (ksize=5)',
     pyArg: 'ksize=5',
     cliArg: '--ksize 5',
@@ -102,7 +114,7 @@ export function mapAngleToEdgeGlyph(angleDeg) {
 }
 
 export function mapGradientToArrowGlyph(gx, gy) {
-  const deg = (((Math.atan2(-gy, gx) * 180) / Math.PI) + 360) % 360;
+  const deg = ((Math.atan2(-gy, gx) * 180) / Math.PI + 360) % 360;
   const arrows = ['→', '↗', '↑', '↖', '←', '↙', '↓', '↘'];
   return arrows[Math.round(deg / 45) % 8];
 }
@@ -229,9 +241,7 @@ export function renderProceduralStrelitziaToCanvas(targetCanvas, breezePhase = 0
     // Despliegue escalonado de cada sépalo desde la espata
     const stagger = Math.max(0.12, Math.min(1.0, (bloom - idx * 0.09) / 0.64));
     const easeBloom = 1 - Math.pow(1 - stagger, 3);
-    const localSway =
-      Math.sin(breezePhase * 1.25 + idx * 0.62) * 5.8 +
-      Math.cos(breezePhase * 2.1 - idx * 0.4) * 2.2;
+    const localSway = Math.sin(breezePhase * 1.25 + idx * 0.62) * 5.8 + Math.cos(breezePhase * 2.1 - idx * 0.4) * 2.2;
     const currentAngle = restBeakAngle + (sp.angle - restBeakAngle) * easeBloom + localSway;
     const currentLen = sp.len * (0.28 + 0.72 * easeBloom);
     const currentWidth = sp.width * (0.35 + 0.65 * easeBloom);
@@ -457,12 +467,12 @@ const GAUSSIAN_3X3 = [
  */
 export function computeSobelAsciiGridFromRgba(rgba, cols, rows, options = {}, reusePreproc = false) {
   const {
-    edgeThreshold = 52,
-    kernelKey = '3',
-    saturationBoost = 1.35,
-    contrastBoost = 1.15,
-    rampKey = 'classic',
-    viewMode = 'combined',
+    edgeThreshold = DEFAULT_PARAMS.edgeThreshold,
+    kernelKey = DEFAULT_PARAMS.kernelKey,
+    saturationBoost = DEFAULT_PARAMS.saturationBoost,
+    contrastBoost = DEFAULT_PARAMS.contrastBoost,
+    rampKey = DEFAULT_PARAMS.rampKey,
+    viewMode = DEFAULT_PARAMS.viewMode,
     bgCutoff = 14
   } = options;
 
@@ -552,7 +562,7 @@ export function computeSobelAsciiGridFromRgba(rgba, cols, rows, options = {}, re
       const m = Math.hypot(sx, sy);
       magRaw[idx] = m;
       if (m > maxMag) maxMag = m;
-      angleArr[idx] = (((Math.atan2(sy, sx) * 180) / Math.PI) + 180) % 180;
+      angleArr[idx] = ((Math.atan2(sy, sx) * 180) / Math.PI + 180) % 180;
     }
   }
 
@@ -603,7 +613,7 @@ export function computeSobelAsciiGridFromRgba(rgba, cols, rows, options = {}, re
       const eb = edgeRgb[idx3 + 2];
       const arrowChar = mapGradientToArrowGlyph(gx, gy);
 
-      let ch = ' ';
+      let ch;
       let isEdge = false;
 
       if (viewMode === 'edges') {
@@ -827,9 +837,9 @@ export function drawWarpedSourceHD(ctx, sourceCanvas, destX, destY, destW, destH
  */
 export function computeSobelAsciiGrid(sourceCanvas, options = {}) {
   const {
-    cols = 88,
-    saturationBoost = 1.35,
-    contrastBoost = 1.15,
+    cols = DEFAULT_PARAMS.cols,
+    saturationBoost = DEFAULT_PARAMS.saturationBoost,
+    contrastBoost = DEFAULT_PARAMS.contrastBoost,
     breezePhase = null,
     bloomFactor = 1.0,
     pointerWind = null,
@@ -886,10 +896,6 @@ export function gridToPlainText(gridData) {
 
 export function gridToAnsiText(gridData) {
   return gridData.grid
-    .map(row =>
-      row
-        .map(c => (c.char === ' ' ? ' ' : `\x1b[38;2;${c.r};${c.g};${c.b}m${c.char}\x1b[0m`))
-        .join('')
-    )
+    .map(row => row.map(c => (c.char === ' ' ? ' ' : `\x1b[38;2;${c.r};${c.g};${c.b}m${c.char}\x1b[0m`)).join(''))
     .join('\n');
 }

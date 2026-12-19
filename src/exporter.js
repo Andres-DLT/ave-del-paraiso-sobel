@@ -24,7 +24,8 @@ const STORY_STEPS_META = [
   {
     badge: 'PASO 2/5 • ESCÁNER HORIZONTAL Gx',
     title: 'cv2.Sobel(dx=1, dy=0) detecta bordes verticales y los traza con "|"',
-    codeExplain: 'La derivada horizontal Gx mide cambios de luz izquierda↔derecha para hallar tallos y pétalos verticales.'
+    codeExplain:
+      'La derivada horizontal Gx mide cambios de luz izquierda↔derecha para hallar tallos y pétalos verticales.'
   },
   {
     badge: 'PASO 3/5 • ESCÁNER VERTICAL Gy',
@@ -49,13 +50,7 @@ const STORY_STEPS_META = [
  *   - Escenario con cortina Foto Original <-> Flechas Vectoriales <-> Arte ASCII + Polen bioluminiscente
  *   - Panel inferior de código Python en vivo con traducción en español sencillo
  */
-export function renderVerticalCompositeFrame(
-  ctx,
-  width,
-  height,
-  gridData,
-  options = {}
-) {
+export function renderVerticalCompositeFrame(ctx, width, height, gridData, options = {}) {
   const {
     storyAct = 5,
     actProgress = 1.0,
@@ -143,7 +138,7 @@ export function renderVerticalCompositeFrame(
   ctx.font = `600 ${fontPx}px "JetBrains Mono", monospace`;
   ctx.textBaseline = 'top';
 
-  const pulseRadius = ((phase * 18) % ( Math.hypot(cols, rows) * 0.9 ));
+  const pulseRadius = (phase * 18) % (Math.hypot(cols, rows) * 0.9);
   const centerCol = cols * 0.44;
   const centerRow = rows * 0.52;
 
@@ -246,7 +241,8 @@ export function renderVerticalCompositeFrame(
   for (let i = 0; i < 16; i++) {
     const seed = i * 1.731;
     const age = (phase * 0.16 + seed) % 1.0;
-    const sx = flowerLeft + flowerAreaW * (0.2 + 0.62 * ((Math.sin(seed * 3.7) + 1) * 0.5)) + Math.sin(phase * 1.5 + seed) * 18;
+    const sx =
+      flowerLeft + flowerAreaW * (0.2 + 0.62 * ((Math.sin(seed * 3.7) + 1) * 0.5)) + Math.sin(phase * 1.5 + seed) * 18;
     const sy = flowerTop + flowerAreaH * (0.58 - age * 0.54);
     if (sx > photoSplitX + 6 && sy > flowerTop + 4 && sy < flowerTop + flowerAreaH - 12) {
       ctx.fillStyle = sparkColors[i % sparkColors.length];
@@ -303,11 +299,11 @@ function triggerDownloadBlob(blob, filename) {
 function computeStoryFrameState(normT, computeFrameAtPhase) {
   // Recorre los 5 actos explicativos + floración + cortina Foto<->ASCII
   const phase = normT * Math.PI * 4.5;
-  let storyAct = 5;
-  let actProgress = 1.0;
+  let storyAct;
+  let actProgress;
   let bloomFactor = 1.0;
   let curtainRatio = null;
-  let activeCodeLine = 11;
+  let activeCodeLine;
 
   if (normT < 0.16) {
     storyAct = 1;
