@@ -12,6 +12,15 @@ Proyecto que convierte la flor **Ave del Paraíso (_Strelitzia reginae_)** en ar
 
 ---
 
+## Prueba guiada
+
+Activa **Cortina** y desliza la separación sobre un pétalo. Compara los trazos inclinados con las zonas uniformes. El gradiente de intensidad es perpendicular al borde, una distinción importante al elegir el carácter. Compara el [script de OpenCV](ave_del_paraiso_sobel.py) y el [estudio web](src/).
+
+```mermaid
+flowchart LR
+  A["Imagen"] --> B["Intensidad"] --> C["Sobel en X e Y"] --> D["Orientación y magnitud"] --> E["Caracteres en color"]
+```
+
 ## Cómo funciona el pipeline con `cv2.Sobel`
 
 A diferencia de los generadores ASCII tradicionales que solo mapean brillo, este proyecto combina **geometría de bordes direccionales** y **luminancia cromática**:
