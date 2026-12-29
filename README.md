@@ -1,5 +1,7 @@
 # Ave del Paraíso — Arte ASCII con `cv2.Sobel` (Estudio Web + Python CLI)
 
+[Panel del portafolio](https://andres-dlt.github.io/?lang=es) · [Ver ficha de ave-del-paraiso-sobel](https://andres-dlt.github.io/?lang=es&q=ave-del-paraiso-sobel)
+
 [![La flor Ave del Paraíso dibujada con caracteres ASCII de colores](public/og-image.png)](https://andres-dlt.github.io/ave-del-paraiso-sobel/)
 
 Proyecto que convierte la flor **Ave del Paraíso (_Strelitzia reginae_)** en arte ASCII direccional a todo color utilizando el operador derivativo **`cv2.Sobel`** de OpenCV, mostrando **la animación ASCII arriba y el código Python en vivo abajo**.
@@ -11,6 +13,10 @@ Proyecto que convierte la flor **Ave del Paraíso (_Strelitzia reginae_)** en ar
 ![El estudio web: la flor en arte ASCII con brillo neón, la línea de tiempo de 5 pasos y los parámetros de cv2.Sobel](docs/estudio.png)
 
 ---
+
+## Guía del código
+
+El cálculo de bordes se puede comparar en [`ave_del_paraiso_sobel.py`](ave_del_paraiso_sobel.py) y [`src/sobelEngine.js`](src/sobelEngine.js). Usa la misma imagen al cambiar de motor y revisa la orientación de los caracteres antes de exportar con [`src/exporter.js`](src/exporter.js).
 
 ## Prueba guiada
 
