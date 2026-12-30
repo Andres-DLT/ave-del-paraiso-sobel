@@ -2,6 +2,8 @@
 
 [Panel del portafolio](https://andres-dlt.github.io/?lang=es) · [Ver ficha de ave-del-paraiso-sobel](https://andres-dlt.github.io/?lang=es&q=ave-del-paraiso-sobel)
 
+[Código](#guía-del-código) · [Inicio local](#estudio-web) · [Prueba guiada](#prueba-guiada) · [Estructura del repositorio](#estructura-del-repositorio)
+
 [![La flor Ave del Paraíso dibujada con caracteres ASCII de colores](public/og-image.png)](https://andres-dlt.github.io/ave-del-paraiso-sobel/)
 
 Proyecto que convierte la flor **Ave del Paraíso (_Strelitzia reginae_)** en arte ASCII direccional a todo color utilizando el operador derivativo **`cv2.Sobel`** de OpenCV, mostrando **la animación ASCII arriba y el código Python en vivo abajo**.
@@ -17,6 +19,10 @@ Proyecto que convierte la flor **Ave del Paraíso (_Strelitzia reginae_)** en ar
 ## Guía del código
 
 El cálculo de bordes se puede comparar en [`ave_del_paraiso_sobel.py`](ave_del_paraiso_sobel.py) y [`src/sobelEngine.js`](src/sobelEngine.js). Usa la misma imagen al cambiar de motor y revisa la orientación de los caracteres antes de exportar con [`src/exporter.js`](src/exporter.js).
+
+### Comprobación práctica
+
+Si el dibujo en terminal difiere del navegador, compara primero una imagen estática con el mismo ancho y umbral. Desactiva la animación y el brillo para aislar el cálculo de bordes. La prueba de paridad requiere las dependencias de Python además de las de Node.
 
 ## Prueba guiada
 
@@ -82,7 +88,7 @@ En macOS, la primera vez que uses `--camera` el sistema pide permiso para que la
 
 ---
 
-## 2. Versión Web Interactiva con Código en Vivo Abajo
+## Estudio web
 
 La aplicación web reproduce con paridad matemática exacta el pipeline de `cv2.Sobel` (kernels 3×3, 5×5 real de OpenCV y filtro Scharr) a 60 FPS:
 
@@ -117,7 +123,7 @@ La aplicación web reproduce con paridad matemática exacta el pipeline de `cv2.
 ### Ejecutar y probar en local
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
