@@ -51,7 +51,7 @@ export function buildShellHTML() {
             id="btn-language"
             data-lang="${L('en', 'es')}"
             lang="${L('en', 'es')}"
-            aria-label="${L('Read in English', 'Ver en español')}"
+            aria-label="${L('EN · Read in English', 'ES · Ver en español')}"
             title="${L('Read in English', 'Ver en español')}"
           >
             ${L('EN', 'ES')}
