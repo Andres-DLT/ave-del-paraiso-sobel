@@ -1,6 +1,6 @@
 # Ave del Paraíso — Arte ASCII con `cv2.Sobel` (Estudio Web + Python CLI)
 
-**[Abrir el estudio ASCII](https://andres-dlt.github.io/ave-del-paraiso-sobel/)** · [Ficha en el portafolio](https://andres-dlt.github.io/?lang=es&q=ave-del-paraiso-sobel)
+**[Abrir el estudio ASCII](https://andres-dlt.github.io/ave-del-paraiso-sobel/)** · [Ficha en el portafolio](https://andres-dlt.github.io/?lang=es&q=ave-del-paraiso-sobel) · [English guide](README.en.md)
 
 Desliza la cortina entre la fotografía y los caracteres. El filtro Sobel mide cómo cambia el brillo en dos direcciones. Esa información permite orientar los trazos para conservar el contorno de cada pétalo incluso al reducir la imagen.
 
